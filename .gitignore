@@ -1,0 +1,22 @@
+# Dependencies & build output
+node_modules/
+dist/
+.vercel/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+
+# Impeccable runtime artifacts (commit PRODUCT.md, DESIGN.md, config.json, surfaces/, design.json)
+.impeccable/config.local.json
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/build/
+.impeccable/reference/
