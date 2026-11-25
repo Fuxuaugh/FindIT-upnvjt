@@ -38,7 +38,7 @@ export default function LabBab4Page() {
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <div className="flex min-w-0 max-w-full shrink-0 flex-wrap items-center gap-3">
           {dbMode && (
             <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono-data text-[11px] font-medium text-[var(--text-secondary)]">
               <span

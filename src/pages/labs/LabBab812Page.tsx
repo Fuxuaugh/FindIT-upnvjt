@@ -184,7 +184,7 @@ export default function LabBab812Page() {
     (activeTab === "oodbXml" && loadingXml);
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="space-y-6">
       {/* Header Operasional Lab Bab 8-12 (tanpa kicker di atas H1) */}
       <header className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1.5">
@@ -219,31 +219,32 @@ export default function LabBab812Page() {
       </header>
 
       {/* Bar Navigasi 3 Tab Bab 8-12 + Panduan Singkat */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <SegmentedTabs<Bab812TabId>
-          layoutId="bab812-main-tabs"
-          ariaLabel="Pilih modul praktikum Bab 8 sampai 12"
-          value={activeTab}
-          onChange={setActiveTab}
-          className="max-w-full overflow-x-auto"
-          options={[
-            {
-              value: "distribution",
-              label: COPY.labs.bab812.tabs.distribution,
-              count: distData?.fragments.length,
-            },
-            {
-              value: "nosql",
-              label: COPY.labs.bab812.tabs.nosql,
-              count: polyData?.totalSourceItems,
-            },
-            {
-              value: "oodbXml",
-              label: COPY.labs.bab812.tabs.oodbXml,
-              count: xmlData?.matchedCount,
-            },
-          ]}
-        />
+      <div className="flex flex-col gap-2.5">
+        <div className="min-w-0 max-w-full">
+          <SegmentedTabs<Bab812TabId>
+            layoutId="bab812-main-tabs"
+            ariaLabel="Pilih modul praktikum Bab 8 sampai 12"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              {
+                value: "distribution",
+                label: COPY.labs.bab812.tabs.distribution,
+                count: distData?.fragments.length,
+              },
+              {
+                value: "nosql",
+                label: COPY.labs.bab812.tabs.nosql,
+                count: polyData?.totalSourceItems,
+              },
+              {
+                value: "oodbXml",
+                label: COPY.labs.bab812.tabs.oodbXml,
+                count: xmlData?.matchedCount,
+              },
+            ]}
+          />
+        </div>
 
         <p className="font-mono-data text-[11px] text-[var(--text-muted)]">
           {COPY.labs.shared.twoZoneHint}

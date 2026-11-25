@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-25T11:56:00.000Z",
+  "title": "Design System: FindIt UPNVJT",
+  "extensions": {
+    "colorMeta": {
+      "veteran-olive": {
+        "role": "primary",
+        "displayName": "Veteran Olive",
+        "canonical": "#244732",
+        "tonalRamp": [
+          "#0D1C13",
+          "#142A1D",
+          "#1A3625",
+          "#244732",
+          "#366348",
+          "#5A886C",
+          "#9DBCA8",
+          "#E4ECE6"
+        ]
+      },
+      "ink-slab": {
+        "role": "primary",
+        "displayName": "Architectural Ink Slab",
+        "canonical": "#1E3A28",
+        "tonalRamp": [
+          "#0B160F",
+          "#122318",
+          "#162C1E",
+          "#1E3A28",
+          "#2C523A",
+          "#4A7459",
+          "#89AD96",
+          "#DCE8E0"
+        ]
+      },
+      "brass-accent": {
+        "role": "secondary",
+        "displayName": "Campus Brass",
+        "canonical": "#B3871E",
+        "tonalRamp": [
+          "#3D2B04",
+          "#5F4407",
+          "#845E0B",
+          "#B3871E",
+          "#D4A73C",
+          "#E3BE66",
+          "#EFE0B2",
+          "#F6F0DF"
+        ]
+      },
+      "alabaster-canvas": {
+        "role": "neutral",
+        "displayName": "Alabaster Canvas",
+        "canonical": "#F4F5F0",
+        "tonalRamp": [
+          "#141C16",
+          "#2B362E",
+          "#3D4C42",
+          "#56665B",
+          "#849388",
+          "#B8C2B2",
+          "#D7DCD2",
+          "#F4F5F0"
+        ]
+      },
+      "subtle-stone": {
+        "role": "neutral",
+        "displayName": "Subtle Stone",
+        "canonical": "#EAECE4",
+        "tonalRamp": [
+          "#19201B",
+          "#303A33",
+          "#4D5951",
+          "#707D74",
+          "#9CA79E",
+          "#C5CCC2",
+          "#DFE3D7",
+          "#EAECE4"
+        ]
+      },
+      "status-returned": {
+        "role": "semantic",
+        "displayName": "Returned / Commit Green",
+        "canonical": "#15803D",
+        "tonalRamp": [
+          "#083017",
+          "#0E5227",
+          "#15803D",
+          "#22A052",
+          "#4ADE80",
+          "#86EFAC",
+          "#B6DEC3",
+          "#E7F5EC"
+        ]
+      },
+      "status-pending": {
+        "role": "semantic",
+        "displayName": "Verification Amber",
+        "canonical": "#9A4407",
+        "tonalRamp": [
+          "#421A02",
+          "#6E2E05",
+          "#9A4407",
+          "#B45309",
+          "#D97706",
+          "#F59E0B",
+          "#E8C798",
+          "#FDF2E2"
+        ]
+      },
+      "status-lost": {
+        "role": "semantic",
+        "displayName": "Lost / Aborted Crimson",
+        "canonical": "#B91C1C",
+        "tonalRamp": [
+          "#450A0A",
+          "#7F1D1D",
+          "#991B1B",
+          "#B91C1C",
+          "#DC2626",
+          "#F87171",
+          "#EAB8B8",
+          "#FCEAEA"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Serif",
+        "purpose": "Beranda Showcase hero H1 only; supports intentional italic emphasis on line 2."
+      },
+      "headline": {
+        "displayName": "Editorial Section Headline",
+        "purpose": "Showcase section titles and detail drawer/modal headers."
+      },
+      "title": {
+        "displayName": "Workspace Title",
+        "purpose": "Operational Portal and Database Lab H1 headings without kickers."
+      },
+      "body": {
+        "displayName": "Operational Body",
+        "purpose": "Forms, item descriptions, instructions, and lab explanations capped at 70ch."
+      },
+      "label": {
+        "displayName": "Tabular Technical Mono",
+        "purpose": "Coordinates, LSN hex readouts, SQL queries, planner costs, OLAP cells, and status labels (>= 11px)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-subtle",
+        "value": "0 1px 2px rgba(20, 28, 22, 0.05)",
+        "purpose": "Grounding shadow on primary buttons, search bars, and active tab thumbs."
+      },
+      {
+        "name": "shadow-card-hover",
+        "value": "0 10px 24px -8px rgba(20, 28, 22, 0.11), 0 2px 6px -2px rgba(20, 28, 22, 0.05)",
+        "purpose": "State-triggered elevation on clickable .card-interactive .card-surface hover/focus."
+      },
+      {
+        "name": "shadow-popover",
+        "value": "0 14px 34px -10px rgba(20, 28, 22, 0.16), 0 4px 12px -4px rgba(20, 28, 22, 0.06)",
+        "purpose": "Portal-mounted ThemeSwitcher popovers, drawers, modals, and toast notifications."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-decel",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Primary arrival curve for shared layoutId indicators, drawers, and hero reveals (expo.out in GSAP)."
+      },
+      {
+        "name": "ease-exit",
+        "value": "cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "Crisp exit curve; exits always run faster than entrances."
+      },
+      {
+        "name": "duration-feedback",
+        "value": "140ms",
+        "purpose": "Micro-controls, button press transitions, and popover entrances."
+      },
+      {
+        "name": "duration-operate",
+        "value": "220ms",
+        "purpose": "Segmented tab layoutId transitions, filter list updates, and lab tab switches."
+      },
+      {
+        "name": "duration-view",
+        "value": "380ms",
+        "purpose": "Slide-over Detail Drawer and Mobile Navigation Drawer transitions."
+      },
+      {
+        "name": "duration-focal",
+        "value": "650ms",
+        "purpose": "Authored Showcase hero focal entrance (gated via gsap.matchMedia reduced-motion)."
+      },
+      {
+        "name": "lenis-smooth-scroll",
+        "value": "duration: 1.05s via gsap.ticker (disabled under prefers-reduced-motion: reduce)",
+        "purpose": "Unified smooth scroll synced to GSAP ScrollTrigger with data-lenis-prevent on nested scrollers."
+      }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "390px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" },
+      { "name": "desktop-baseline", "value": "1440px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main operational CTA (Lapor Barang, Telusuri Katalog, Jalankan Sinkronisasi ETL).",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg><span>Lapor Barang</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--radius-control, 6px); background: var(--brand-primary, #244732); color: var(--text-on-brand, #FFFFFF); font-family: var(--font-body, 'Public Sans', sans-serif); font-size: 14px; font-weight: 500; cursor: pointer; box-shadow: var(--shadow-subtle, 0 1px 2px rgba(20,28,22,0.05)); transition: background-color 150ms cubic-bezier(0.16,1,0.3,1), transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary:hover { background: var(--brand-primary-hover, #1A3625); } .ds-btn-primary:active { background: var(--brand-primary-active, #142A1D); transform: scale(0.985); } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus-ring, #244732); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet hairline-bordered secondary action (Muat Ulang Data, Simulasikan SCD Type 2).",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Simulasikan SCD Type 2</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-hairline, #D7DCD2); border-radius: var(--radius-control, 6px); background: var(--bg-surface, #FFFFFF); color: var(--text-primary, #141C16); font-family: var(--font-body, 'Public Sans', sans-serif); font-size: 14px; font-weight: 500; cursor: pointer; box-shadow: var(--shadow-subtle, 0 1px 2px rgba(20,28,22,0.05)); transition: background-color 150ms cubic-bezier(0.16,1,0.3,1), border-color 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-secondary:hover { background: var(--bg-subtle, #EAECE4); border-color: var(--border-strong, #B8C2B2); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--focus-ring, #244732); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "nav",
+      "refersTo": "card-surface",
+      "description": "Keyboard-navigable zero-icon tab control with shared layoutId paper thumb.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Filter jenis laporan\"><button class=\"ds-tab ds-tab-active\" role=\"tab\" aria-selected=\"true\" type=\"button\">Semua</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\" type=\"button\">Hilang</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\" type=\"button\">Temuan</button></div>",
+      "css": ".ds-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--radius-control, 6px); border: 1px solid var(--border-hairline, #D7DCD2); background: var(--bg-subtle, #EAECE4); } .ds-tab { padding: 6px 14px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-secondary, #3D4C42); font-family: var(--font-body, 'Public Sans', sans-serif); font-size: 13.5px; font-weight: 500; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; } .ds-tab:hover { color: var(--text-primary, #141C16); } .ds-tab-active { background: var(--bg-surface, #FFFFFF); color: var(--text-primary, #141C16); border-color: var(--border-hairline, #D7DCD2); box-shadow: var(--shadow-subtle, 0 1px 2px rgba(20,28,22,0.05)); } .ds-tab:focus-visible { outline: 2px solid var(--focus-ring, #244732); outline-offset: 1px; }"
+    },
+    {
+      "name": "Zero-Pill Status Labels",
+      "kind": "chip",
+      "refersTo": "status-label-framed",
+      "description": "Colorblind-safe inline and framed technical status labels paired with static geometric markers.",
+      "html": "<div class=\"ds-status-row\"><span class=\"ds-status-inline ds-tone-returned\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>TEMUAN</span><span class=\"ds-status-framed ds-tone-pending\"><span class=\"ds-ring\" aria-hidden=\"true\"></span>VERIFIKASI</span><span class=\"ds-status-framed ds-tone-lost\"><span class=\"ds-diamond\" aria-hidden=\"true\"></span>HILANG</span></div>",
+      "css": ".ds-status-row { display: inline-flex; align-items: center; gap: 12px; } .ds-status-inline, .ds-status-framed { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; font-variant-numeric: tabular-nums; } .ds-status-framed { padding: 3px 6px; border-radius: 4px; border: 1px solid; } .ds-tone-returned { color: var(--status-returned, #15803D); } .ds-tone-pending { color: var(--status-pending, #9A4407); background: var(--status-pending-bg, #FDF2E2); border-color: var(--status-pending-border, #E8C798); } .ds-tone-lost { color: var(--status-lost, #B91C1C); background: var(--status-lost-bg, #FCEAEA); border-color: var(--status-lost-border, #EAB8B8); } .ds-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; } .ds-ring { width: 7px; height: 7px; border-radius: 999px; border: 1.5px solid currentColor; } .ds-diamond { width: 6px; height: 6px; background: currentColor; transform: rotate(45deg); }"
+    },
+    {
+      "name": "Catalog Search Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Single-border operational search input inside white filter containers.",
+      "html": "<div class=\"ds-search-wrap\"><svg class=\"ds-search-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input class=\"ds-search-input\" type=\"search\" placeholder=\"Cari barang hilang atau temuan (Charger, KTM, Kunci)...\" aria-label=\"Cari barang\" /></div>",
+      "css": ".ds-search-wrap { position: relative; display: flex; align-items: center; max-width: 420px; } .ds-search-icon { position: absolute; left: 12px; color: var(--text-muted, #56665B); pointer-events: none; } .ds-search-input { width: 100%; height: 40px; padding: 0 12px 0 36px; border-radius: var(--radius-control, 6px); border: 1px solid var(--border-hairline, #D7DCD2); background: var(--bg-canvas, #F4F5F0); color: var(--text-primary, #141C16); font-family: var(--font-body, 'Public Sans', sans-serif); font-size: 13.5px; caret-color: var(--focus-ring, #244732); transition: border-color 150ms ease; } .ds-search-input::placeholder { color: var(--text-muted, #56665B); } .ds-search-input:focus { outline: none; border-color: var(--brand-primary, #244732); }"
+    },
+    {
+      "name": "Documentary Item Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Anti-flicker archival catalog card with 4:3 schematic plate and zero-pill inline metadata.",
+      "html": "<div class=\"ds-card-wrap\"><article class=\"ds-card\"><div class=\"ds-plate\"><svg width=\"48\" height=\"36\" viewBox=\"0 0 80 60\" fill=\"none\" aria-hidden=\"true\"><rect x=\"16\" y=\"14\" width=\"48\" height=\"30\" rx=\"2.5\" stroke=\"currentColor\" stroke-width=\"1.25\"/><line x1=\"10\" y1=\"48\" x2=\"70\" y2=\"48\" stroke=\"currentColor\" stroke-width=\"1.25\"/><circle cx=\"40\" cy=\"33\" r=\"4\" stroke=\"currentColor\" stroke-width=\"1.25\"/></svg><span>ELEKTRONIK · FIK-01 · 4:3</span></div><div class=\"ds-card-body\"><div class=\"ds-meta\"><span class=\"ds-meta-found\">TEMUAN</span> · FIK-01 · 11 jam lalu</div><h3 class=\"ds-card-title\">Charger Laptop Lenovo ThinkPad 65W USB-C</h3><p class=\"ds-card-sub\">Elektronik · Gedung FIK — Rungkut Madya</p><div class=\"ds-card-foot\"><span>Verifikasi rahasia aktif</span><span class=\"ds-tx\">TX #1160</span></div></div></article></div>",
+      "css": ".ds-card-wrap { max-width: 300px; cursor: pointer; } .ds-card { overflow: hidden; border-radius: var(--radius-card, 6px); border: 1px solid var(--border-hairline, #D7DCD2); background: var(--bg-surface, #FFFFFF); transition: transform 200ms cubic-bezier(0.16,1,0.3,1), border-color 200ms cubic-bezier(0.16,1,0.3,1), box-shadow 200ms cubic-bezier(0.16,1,0.3,1); } .ds-card-wrap:hover .ds-card { transform: translateY(-2px); border-color: var(--border-strong, #B8C2B2); box-shadow: var(--shadow-card-hover, 0 10px 24px -8px rgba(20,28,22,0.11)); } .ds-plate { aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--bg-subtle, #EAECE4); color: var(--brand-primary, #244732); font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 11px; letter-spacing: 0.07em; } .ds-plate span { color: var(--text-secondary, #3D4C42); } .ds-card-body { padding: 16px; font-family: var(--font-body, 'Public Sans', sans-serif); } .ds-meta { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 11px; color: var(--text-muted, #56665B); } .ds-meta-found { color: var(--status-returned, #15803D); font-weight: 600; } .ds-card-title { margin: 8px 0 4px; font-size: 15.5px; font-weight: 600; line-height: 1.35; color: var(--text-primary, #141C16); } .ds-card-sub { margin: 0; font-size: 13px; color: var(--text-secondary, #3D4C42); } .ds-card-foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-hairline, #D7DCD2); display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary, #3D4C42); } .ds-tx { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 11px; color: var(--text-muted, #56665B); font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Cartographic Campus Atlas",
+    "overview": "FindIt UPNVJT unites an operational campus Lost & Found archive for UPN \"Veteran\" Jawa Timur with a live PostgreSQL Advanced Database Laboratory (IF221114, Chapters 4–13). The visual system draws from institutional campus survey plates, archival catalog cards, and precision engineering diagrams rather than generic SaaS marketing templates or dark neon terminals.\n\nThe system operates across two distinct but harmonious registers controlled by a single centralized token file (src/styles/tokens.css). On the Showcase Home (/), editorial display typography, calibrated decimal telemetry, and architectural Veteran Olive cartographic slabs frame the institutional identity and scroll-scrubbed DBMS anatomy. Inside the Operational Portal (/katalog, /lapor, /klaim) and the four Database Labs (/lab/bab4, /lab/bab5-7, /lab/bab13, /lab/bab8-12), the interface shifts into a crisp, fast-response workspace anchored by a fixed 256px left sidebar and Two-Zone Interactive Sandboxes.\n\nConfirmed visual rejections guide every screen: no floating SaaS gradient blobs, no stacked colorful pill badges, no nested card-inside-card chrome, no browser window.alert dialogs, and no uncalibrated decorative animations that impede daily tasks.",
+    "keyCharacteristics": [
+      "Mineral alabaster paper canvas (#F4F5F0) paired with deep architectural Veteran Olive ink slabs (#1E3A28) and disciplined brass accent lines (#B3871E / #D4A73C).",
+      "Editorial 2+1 typography pairing (Source Serif 4, Public Sans, JetBrains Mono with strict tabular-nums for LSNs, costs, timings, and OLAP matrices).",
+      "Zero-pill metadata discipline: inline typographic status labels with static geometric colorblind-safe markers (TEMUAN · FIK-01 · 11 jam lalu).",
+      "Strict 4:3 documentary item plates with architectural SVG schematic fallbacks when photographs are absent.",
+      "Three runtime-switchable CSS presets (upnvjt, neutral, dark) managed via data-theme on <html> so all 10 student contributors can adjust themes without touching component logic.",
+      "Purposeful motion architecture combining motion/react (shared-element layoutId and AnimatePresence), GSAP (ScrollTrigger + SVG path choreography), and Lenis smooth scroll under strict prefers-reduced-motion compliance."
+    ],
+    "rules": [
+      {
+        "name": "The Brass Sparingly Rule",
+        "body": "Brass (#B3871E / #D4A73C) occupies under 5% of any viewport, marking only active selection borders, telemetry LSN readouts, and navigation underlines so its signal never dilutes.",
+        "section": "colors"
+      },
+      {
+        "name": "The Color-Plus-Text Rule",
+        "body": "Semantic status colors never appear alone as bare dots; every status indicator pairs color with an explicit Indonesian or SQL label and a distinct geometric marker.",
+        "section": "colors"
+      },
+      {
+        "name": "The 11px Legibility Floor Rule",
+        "body": "Functional UI labels and metadata never drop below 11px (12px for body hints), guaranteeing crisp legibility on classroom projectors and high-DPI mobile screens.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Numerals Rule",
+        "body": "Every counter, LSN hex value, millisecond duration, planner cost, block hit count, and OLAP pivot cell uses .font-mono-data (tabular-nums) so live updates never cause horizontal layout jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Anti-Flicker Surface Rule",
+        "body": "Interactive cards never translate their outer hit-box; .card-interactive remains stationary while only its child .card-surface translates -2px on hover, eliminating pointer boundary flicker.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Static metric cards, lab control decks, and table containers stay flat with 1px hairline borders; never stack drop-shadowed cards inside drop-shadowed cards.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do define and modify colors, surfaces, radii, and fonts exclusively inside src/styles/tokens.css so all three theme presets (upnvjt, neutral, dark) stay synchronized.",
+      "Do pair every status indicator with an explicit Indonesian or SQL text label and static geometric marker (StatusLabel), maintaining >= 4.5:1 contrast.",
+      "Do apply .font-mono-data (JetBrains Mono + tabular-nums) to all LSNs, transaction IDs, SQL plans, millisecond timings, block counts, and OLAP tables.",
+      "Do mark every internal scrollable container, modal, drawer, and dense table with data-lenis-prevent so Lenis smooth scroll never traps nested scrolling.",
+      "Do use ToastProvider (useToast) and InlineErrorBanner for feedback and error recovery, and constrain mobile <select> / tab strips with min-w-0 max-w-full."
+    ],
+    "donts": [
+      "Don't stack rounded pill badges (rounded-full) on item cards or headers; preserve the inline zero-pill metadata rhythm (TEMUAN · FIK-01 · 11 jam lalu).",
+      "Don't apply .bg-surveyor-grid behind plain editorial prose or form fields; reserve blueprint grid lines strictly for maps, schematic plates, and technical DBMS diagrams.",
+      "Don't use browser window.alert, window.confirm, or window.prompt, or hardcode hex colors inside components when a semantic CSS token exists.",
+      "Don't render functional UI labels below 11px or drop body hints below 12px, and never nest bordered/shadowed cards inside other cards.",
+      "Don't run infinite CSS shimmer animations on idle/lazy off-screen elements or apply global 0.01ms reduced-motion kills that erase opacity/color state feedback."
+    ]
+  }
+}

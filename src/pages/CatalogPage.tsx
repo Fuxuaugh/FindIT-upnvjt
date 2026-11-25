@@ -945,7 +945,7 @@ export default function CatalogPage() {
           <p className="mt-1.5 font-mono-data text-[24px] font-semibold leading-none text-[var(--text-primary)]">
             {metrics ? metrics.hilangAktif : "—"}
           </p>
-          <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">
+          <p className="mt-1 text-[12px] text-[var(--text-muted)]">
             {COPY.portal.catalog.metrics.hilangAktif.hint}
           </p>
         </div>
@@ -957,7 +957,7 @@ export default function CatalogPage() {
           <p className="mt-1.5 font-mono-data text-[24px] font-semibold leading-none text-[var(--text-primary)]">
             {metrics ? metrics.temuanMenunggu : "—"}
           </p>
-          <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">
+          <p className="mt-1 text-[12px] text-[var(--text-muted)]">
             {COPY.portal.catalog.metrics.temuanMenunggu.hint}
           </p>
         </div>
@@ -969,7 +969,7 @@ export default function CatalogPage() {
           <p className="mt-1.5 font-mono-data text-[24px] font-semibold leading-none text-[var(--status-returned)]">
             {metrics ? `${metrics.tingkatPengembalianPersen.toFixed(1)}%` : "—"}
           </p>
-          <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">
+          <p className="mt-1 text-[12px] text-[var(--text-muted)]">
             {metrics
               ? `${metrics.dikembalikan} dari ${metrics.totalItems} laporan`
               : COPY.portal.catalog.metrics.tingkatPengembalian.hint}
@@ -983,7 +983,7 @@ export default function CatalogPage() {
           <p className="mt-1.5 truncate font-mono-data text-[20px] font-semibold leading-tight text-[var(--brand-accent-text)]">
             {metrics?.gedungTeraktif?.kodeGedung ?? "—"}
           </p>
-          <p className="mt-1 truncate text-[11.5px] text-[var(--text-muted)]">
+          <p className="mt-1 truncate text-[12px] text-[var(--text-muted)]">
             {metrics?.gedungTeraktif
               ? `${metrics.gedungTeraktif.namaGedung} (${metrics.gedungTeraktif.jumlahKasus})`
               : COPY.portal.catalog.metrics.gedungTeraktif.hint}
@@ -1042,7 +1042,7 @@ export default function CatalogPage() {
             onChange={(e) =>
               setKategoriFilter(e.target.value as ItemCategory | "")
             }
-            className="h-9 rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none cursor-pointer"
+            className="h-9 w-full min-w-0 max-w-full sm:w-auto rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none cursor-pointer"
           >
             <option value="">{COPY.portal.catalog.filters.categoryAll}</option>
             {ITEM_CATEGORIES.map((cat) => (
@@ -1056,7 +1056,7 @@ export default function CatalogPage() {
             aria-label="Filter gedung kampus"
             value={gedungFilter}
             onChange={(e) => setGedungFilter(e.target.value)}
-            className="h-9 rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none cursor-pointer"
+            className="h-9 w-full min-w-0 max-w-full sm:w-auto sm:max-w-[260px] rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none cursor-pointer"
           >
             <option value="">{COPY.portal.catalog.filters.locationAll}</option>
             {locations.map((loc) => (
@@ -1070,7 +1070,7 @@ export default function CatalogPage() {
             aria-label="Filter status laporan"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as ItemStatus | "")}
-            className="h-9 rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none cursor-pointer"
+            className="h-9 w-full min-w-0 max-w-full sm:w-auto rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-[13px] text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none cursor-pointer"
           >
             <option value="">{COPY.portal.catalog.filters.statusAll}</option>
             {ITEM_STATUSES.map((st) => (

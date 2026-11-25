@@ -236,12 +236,12 @@ export default function ShowcasePage() {
       <section className="w-full border-b border-[var(--border-hairline)]">
         <div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-[minmax(0,840fr)_minmax(0,600fr)]">
           {/* KIRI: Arsip Kampus, Pencarian Aktif & Strip Telemetri Terkalibrasi */}
-          <div className="flex flex-col justify-between bg-[var(--bg-canvas)] bg-surveyor-grid">
+          <div className="flex flex-col justify-between bg-[var(--bg-canvas)]">
             <div className="px-5 pt-6 pb-8 sm:px-8 sm:pt-8 lg:px-10 lg:pt-8 lg:pb-10">
               {/* Baris Koordinat Kampus */}
               <div
                 data-hero-reveal
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 font-mono-data text-[10.5px] sm:text-[11px] font-medium tracking-[0.08em] uppercase"
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 font-mono-data text-[11px] font-medium tracking-[0.08em] uppercase"
               >
                 <span className="text-[var(--text-muted)]">
                   <span className="hidden sm:inline">
@@ -311,12 +311,12 @@ export default function ShowcasePage() {
                   className="hidden h-6 w-px shrink-0 bg-[var(--border-hairline)] sm:block"
                 />
 
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <select
                     aria-label="Filter gedung kampus"
                     value={selectedBuilding}
                     onChange={(e) => setSelectedBuilding(e.target.value)}
-                    className="h-10 flex-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-[13.5px] font-medium text-[var(--text-primary)] sm:w-[158px] sm:flex-none sm:border-transparent sm:bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                    className="h-10 min-w-0 w-0 flex-1 truncate rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-[13.5px] font-medium text-[var(--text-primary)] sm:w-[164px] sm:flex-none sm:border-transparent sm:bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                   >
                     <option value="">
                       {COPY.showcase.search.allBuildingsOption}
@@ -387,10 +387,10 @@ export default function ShowcasePage() {
                 <div className="font-mono-data text-[28px] xl:text-[32px] font-semibold leading-none tracking-[-0.02em] text-[var(--text-primary)]">
                   {loading ? <SkeletonBlock className="h-8 w-16" /> : hilangDisplay}
                 </div>
-                <p className="mt-2 font-mono-data text-[10.5px] font-semibold tracking-[0.07em] uppercase text-[var(--text-secondary)]">
+                <p className="mt-2 font-mono-data text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--text-secondary)]">
                   {COPY.showcase.telemetry[0].label}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+                <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                   {COPY.showcase.telemetry[0].sublabel}
                 </p>
               </div>
@@ -399,10 +399,10 @@ export default function ShowcasePage() {
                 <div className="font-mono-data text-[28px] xl:text-[32px] font-semibold leading-none tracking-[-0.02em] text-[var(--text-primary)]">
                   {loading ? <SkeletonBlock className="h-8 w-16" /> : temuanDisplay}
                 </div>
-                <p className="mt-2 font-mono-data text-[10.5px] font-semibold tracking-[0.07em] uppercase text-[var(--text-secondary)]">
+                <p className="mt-2 font-mono-data text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--text-secondary)]">
                   {COPY.showcase.telemetry[1].label}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+                <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                   {COPY.showcase.telemetry[1].sublabel}
                 </p>
               </div>
@@ -415,10 +415,10 @@ export default function ShowcasePage() {
                     returnRateDisplay
                   )}
                 </div>
-                <p className="mt-2 font-mono-data text-[10.5px] font-semibold tracking-[0.07em] uppercase text-[var(--text-secondary)]">
+                <p className="mt-2 font-mono-data text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--text-secondary)]">
                   {COPY.showcase.telemetry[2].label}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+                <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                   {COPY.showcase.telemetry[2].sublabel}
                 </p>
               </div>
@@ -427,10 +427,10 @@ export default function ShowcasePage() {
                 <div className="font-mono-data text-[28px] xl:text-[32px] font-semibold leading-none tracking-[-0.02em] text-[var(--brand-accent-text)]">
                   {loading ? <SkeletonBlock className="h-8 w-24" /> : lsnDisplay}
                 </div>
-                <p className="mt-2 font-mono-data text-[10.5px] font-semibold tracking-[0.07em] uppercase text-[var(--text-secondary)]">
+                <p className="mt-2 font-mono-data text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--text-secondary)]">
                   {COPY.showcase.telemetry[3].label}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+                <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                   {metrics?.dbMode === "postgres"
                     ? "Supabase PG · Bab 4"
                     : "PG Demo · Bab 4"}
@@ -443,7 +443,7 @@ export default function ShowcasePage() {
           <div className="flex flex-col justify-between gap-6 border-t border-[var(--border-ink)] bg-[var(--bg-ink-slab)] bg-surveyor-grid-ink p-5 text-[var(--text-on-ink)] sm:p-7 lg:border-t-0 lg:border-l lg:p-8">
             <div data-hero-reveal>
               {/* Header Peta Sektor */}
-              <div className="flex items-center justify-between gap-2 font-mono-data text-[10.5px] sm:text-[11px] font-medium tracking-[0.08em] uppercase">
+              <div className="flex items-center justify-between gap-2 font-mono-data text-[11px] font-medium tracking-[0.08em] uppercase">
                 <span className="text-[var(--brand-accent-bright)]">
                   {COPY.showcase.sectorMap.eyebrowLeft}
                 </span>
@@ -489,7 +489,7 @@ export default function ShowcasePage() {
                       <div className="flex items-start justify-between gap-2">
                         <span
                           className={[
-                            "font-mono-data text-[10px] font-semibold tracking-[0.07em] uppercase",
+                            "font-mono-data text-[11px] font-semibold tracking-[0.06em] uppercase",
                             isSelected
                               ? "text-[var(--brand-accent-bright)]"
                               : "text-[var(--text-on-ink-muted)]",
@@ -521,7 +521,7 @@ export default function ShowcasePage() {
                 })}
               </div>
 
-              <div className="mt-3.5 flex items-center justify-between gap-2 font-mono-data text-[10px] tracking-[0.07em] uppercase text-[var(--text-on-ink-muted)]">
+              <div className="mt-3.5 flex items-center justify-between gap-2 font-mono-data text-[11px] tracking-[0.06em] uppercase text-[var(--text-on-ink-muted)]">
                 <span>{COPY.showcase.sectorMap.helperCaption}</span>
                 <Link
                   to={`/katalog?gedung=${activeSectorCode}`}
@@ -574,7 +574,7 @@ export default function ShowcasePage() {
                       },
                     }}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono-data text-[10.5px] tracking-[0.06em] uppercase">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono-data text-[11px] tracking-[0.06em] uppercase">
                       <span className="text-[var(--brand-accent-bright)]">
                         {specimenItem.tipe === "HILANG"
                           ? "LAPORAN HILANG"
@@ -761,21 +761,23 @@ export default function ShowcasePage() {
                             {item.location?.namaGedung ?? "Kampus UPNVJT"}
                           </p>
 
-                          <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 mt-4 text-[12px]">
-                            <span
-                              className={
-                                item.status === "CLAIMED"
-                                  ? "font-medium text-[var(--status-pending)]"
-                                  : item.status === "RETURNED"
-                                    ? "font-medium text-[var(--status-returned)]"
-                                    : "text-[var(--text-secondary)]"
-                              }
-                            >
-                              {footerStatusNote}
-                            </span>
-                            <span className="font-mono-data text-[11px] text-[var(--text-muted)]">
-                              TX #{1000 + item.id}
-                            </span>
+                          <div className="mt-auto pt-4">
+                            <div className="flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 text-[12px]">
+                              <span
+                                className={
+                                  item.status === "CLAIMED"
+                                    ? "font-medium text-[var(--status-pending)]"
+                                    : item.status === "RETURNED"
+                                      ? "font-medium text-[var(--status-returned)]"
+                                      : "text-[var(--text-secondary)]"
+                                }
+                              >
+                                {footerStatusNote}
+                              </span>
+                              <span className="font-mono-data text-[11px] text-[var(--text-muted)]">
+                                TX #{1000 + item.id}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </article>
@@ -808,7 +810,7 @@ export default function ShowcasePage() {
 
             {/* Indikator Progres Scroll & Tahap Aktif */}
             <div className="w-full max-w-[280px] rounded-[var(--radius-control)] border border-[var(--border-ink)] bg-[var(--bg-ink-card)] px-4 py-3">
-              <div className="flex items-center justify-between font-mono-data text-[10.5px] font-semibold tracking-[0.08em] uppercase">
+              <div className="flex items-center justify-between font-mono-data text-[11px] font-semibold tracking-[0.07em] uppercase">
                 <span className="text-[var(--text-on-ink-muted)]">
                   {COPY.showcase.anatomySection.choreographyLabel}
                 </span>
@@ -847,7 +849,7 @@ export default function ShowcasePage() {
                   <div>
                     <p
                       className={[
-                        "font-mono-data text-[10.5px] font-semibold tracking-[0.07em] uppercase",
+                        "font-mono-data text-[11px] font-semibold tracking-[0.06em] uppercase",
                         active
                           ? "text-[var(--brand-accent-bright)]"
                           : "text-[var(--text-on-ink-muted)]",
@@ -867,7 +869,7 @@ export default function ShowcasePage() {
                   <div className="mt-5 flex items-center justify-between gap-2 border-t border-[var(--border-ink)] pt-3">
                     <span
                       className={[
-                        "font-mono-data text-[10.5px]",
+                        "font-mono-data text-[11px]",
                         active
                           ? "text-[var(--brand-accent-bright)]"
                           : "text-[var(--text-on-ink-muted)]",
@@ -892,7 +894,7 @@ export default function ShowcasePage() {
           {/* Live Query Plan Snapshot */}
           <div className="mt-6 flex flex-col gap-4 rounded-[var(--radius-card)] border border-[var(--border-ink)] bg-[var(--bg-ink-card)] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              <p className="font-mono-data text-[10.5px] font-semibold tracking-[0.08em] uppercase text-[var(--brand-accent-bright)]">
+              <p className="font-mono-data text-[11px] font-semibold tracking-[0.07em] uppercase text-[var(--brand-accent-bright)]">
                 {COPY.showcase.anatomySection.querySnapshot.eyebrow}
               </p>
               <pre className="mt-2 overflow-x-auto font-mono-data text-[12px] leading-relaxed text-[var(--text-on-ink)]">
@@ -909,7 +911,7 @@ export default function ShowcasePage() {
                 <div className="font-mono-data text-[22px] font-semibold leading-none text-[var(--text-on-ink)]">
                   0.42 ms
                 </div>
-                <div className="mt-1 font-mono-data text-[10px] tracking-[0.07em] uppercase text-[var(--text-on-ink-muted)]">
+                <div className="mt-1 font-mono-data text-[11px] tracking-[0.06em] uppercase text-[var(--text-on-ink-muted)]">
                   {COPY.showcase.anatomySection.querySnapshot.actualTimeLabel}
                 </div>
               </div>
@@ -918,7 +920,7 @@ export default function ShowcasePage() {
                 <div className="font-mono-data text-[22px] font-semibold leading-none text-[var(--brand-accent-bright)]">
                   14 blks
                 </div>
-                <div className="mt-1 font-mono-data text-[10px] tracking-[0.07em] uppercase text-[var(--text-on-ink-muted)]">
+                <div className="mt-1 font-mono-data text-[11px] tracking-[0.06em] uppercase text-[var(--text-on-ink-muted)]">
                   {COPY.showcase.anatomySection.querySnapshot.sharedHitLabel}
                 </div>
               </div>
@@ -1009,7 +1011,7 @@ export default function ShowcasePage() {
             </div>
 
             <div>
-              <p className="font-mono-data text-[10.5px] font-semibold tracking-[0.08em] uppercase text-[var(--text-muted)]">
+              <p className="font-mono-data text-[11px] font-semibold tracking-[0.07em] uppercase text-[var(--text-muted)]">
                 {COPY.showcase.footer.workspaceHeading}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1.5 text-[13.5px] text-[var(--text-secondary)]">
@@ -1045,7 +1047,7 @@ export default function ShowcasePage() {
             </div>
 
             <div>
-              <p className="font-mono-data text-[10.5px] font-semibold tracking-[0.08em] uppercase text-[var(--text-muted)]">
+              <p className="font-mono-data text-[11px] font-semibold tracking-[0.07em] uppercase text-[var(--text-muted)]">
                 {COPY.showcase.footer.infraHeading}
               </p>
               <p className="mt-2.5 text-[13.5px] text-[var(--text-secondary)]">
@@ -1057,7 +1059,7 @@ export default function ShowcasePage() {
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col gap-2 border-t border-[var(--border-hairline)] pt-5 font-mono-data text-[10.5px] tracking-[0.06em] uppercase text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-8 flex flex-col gap-2 border-t border-[var(--border-hairline)] pt-5 font-mono-data text-[11px] tracking-[0.06em] uppercase text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between">
             <span>{COPY.showcase.footer.legalLeft}</span>
             <span>{COPY.showcase.footer.syntheticDisclosure}</span>
           </div>

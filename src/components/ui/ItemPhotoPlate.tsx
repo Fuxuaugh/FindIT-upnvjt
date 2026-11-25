@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ItemCategory } from "../../../shared/types";
 
 export interface ItemPhotoPlateProps {
@@ -175,15 +175,23 @@ export function ItemPhotoPlate({
   overlaySlot,
   className = "",
 }: ItemPhotoPlateProps) {
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+
+  const normalizedSrc = src && src.trim().length > 0 ? src.trim() : null;
+  const failed = normalizedSrc !== null && failedSrc === normalizedSrc;
+  const loaded = normalizedSrc !== null && loadedSrc === normalizedSrc;
 
   useEffect(() => {
-    setFailed(false);
-    setLoaded(false);
-  }, [src]);
+    if (!normalizedSrc) return;
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoadedSrc(normalizedSrc);
+    }
+  }, [normalizedSrc]);
 
-  const showImage = Boolean(src && src.trim().length > 0 && !failed);
+  const showImage = Boolean(normalizedSrc && !failed);
 
   return (
     <div
@@ -207,19 +215,23 @@ export function ItemPhotoPlate({
           {!loaded && (
             <div
               aria-hidden="true"
-              className="absolute inset-0 skeleton-shimmer"
+              className={[
+                "absolute inset-0",
+                onInk ? "bg-[var(--bg-ink-elevated)]" : "bg-[var(--bg-subtle)]",
+              ].join(" ")}
             />
           )}
           <img
-            src={src as string}
+            ref={imgRef}
+            src={normalizedSrc as string}
             alt={alt}
             loading={priority ? "eager" : "lazy"}
             decoding="async"
-            onLoad={() => setLoaded(true)}
-            onError={() => setFailed(true)}
+            onLoad={() => setLoadedSrc(normalizedSrc)}
+            onError={() => setFailedSrc(normalizedSrc)}
             className={[
-              "h-full w-full object-cover transition-opacity duration-200 ease-out",
-              loaded ? "opacity-100" : "opacity-0",
+              "relative z-[1] h-full w-full object-cover transition-opacity duration-200 ease-out",
+              loaded || priority ? "opacity-100" : "opacity-0",
             ].join(" ")}
           />
         </>
@@ -235,32 +247,39 @@ export function ItemPhotoPlate({
           {/* Tanda registrasi sudut bergaya pelat dokumentasi kampus */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-2.5 left-2.5 h-2.5 w-2.5 border-t border-l border-current opacity-40"
+            className="pointer-events-none absolute top-2.5 left-2.5 h-2.5 w-2.5 border-t border-l border-current opacity-45"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-2.5 right-2.5 h-2.5 w-2.5 border-t border-r border-current opacity-40"
+            className="pointer-events-none absolute top-2.5 right-2.5 h-2.5 w-2.5 border-t border-r border-current opacity-45"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-2.5 left-2.5 h-2.5 w-2.5 border-b border-l border-current opacity-40"
+            className="pointer-events-none absolute bottom-2.5 left-2.5 h-2.5 w-2.5 border-b border-l border-current opacity-45"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-2.5 right-2.5 h-2.5 w-2.5 border-b border-r border-current opacity-40"
+            className="pointer-events-none absolute bottom-2.5 right-2.5 h-2.5 w-2.5 border-b border-r border-current opacity-45"
           />
 
           <div
             className={
               onInk
-                ? "text-[var(--brand-accent-bright)] opacity-85"
-                : "text-[var(--brand-primary)] opacity-75"
+                ? "text-[var(--brand-accent-bright)]"
+                : "text-[var(--brand-primary)]"
             }
           >
             <CategorySchematicSvg category={category} />
           </div>
 
-          <p className="mt-2 font-mono-data text-[10.5px] tracking-[0.08em] uppercase opacity-75">
+          <p
+            className={[
+              "mt-2 font-mono-data text-[11px] font-medium tracking-[0.07em] uppercase",
+              onInk
+                ? "text-[var(--text-on-ink)]"
+                : "text-[var(--text-secondary)]",
+            ].join(" ")}
+          >
             {[category ?? "ARSIP BARANG", buildingCode, "4:3"]
               .filter(Boolean)
               .join(" · ")}

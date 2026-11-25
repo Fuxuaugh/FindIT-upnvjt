@@ -367,7 +367,7 @@ function AccountAction({
         <UserIcon className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
         <span className="max-w-[120px] truncate">{firstName}</span>
         {!compact && (
-          <span className="hidden sm:inline font-mono-data text-[10.5px] uppercase text-[var(--text-muted)]">
+          <span className="hidden sm:inline font-mono-data text-[11px] uppercase text-[var(--text-muted)]">
             · {roleLabel}
           </span>
         )}
@@ -406,7 +406,7 @@ function WorkspaceNavList({
     <nav aria-label="Navigasi utama FindIt" className="space-y-5">
       {WORKSPACE_NAV_GROUPS.map((group) => (
         <div key={group.id}>
-          <p className="mb-1.5 px-2.5 font-mono-data text-[10.5px] font-semibold tracking-[0.08em] uppercase text-[var(--text-muted)]">
+          <p className="mb-1.5 px-2.5 font-mono-data text-[11px] font-semibold tracking-[0.07em] uppercase text-[var(--text-muted)]">
             {group.label}
           </p>
           <ul className="space-y-0.5">
@@ -459,7 +459,7 @@ function WorkspaceNavList({
                       )}
 
                     {item.meta && (
-                      <span className="relative z-10 font-mono-data text-[10.5px] text-[var(--text-muted)]">
+                      <span className="relative z-10 font-mono-data text-[11px] text-[var(--text-muted)]">
                         {item.meta}
                       </span>
                     )}
@@ -587,7 +587,7 @@ function MobileDrawer({
               />
 
               <div className="mt-6 border-t border-[var(--border-hairline)] pt-4">
-                <p className="mb-2 px-1 font-mono-data text-[10.5px] font-semibold tracking-[0.08em] uppercase text-[var(--text-muted)]">
+                <p className="mb-2 px-1 font-mono-data text-[11px] font-semibold tracking-[0.07em] uppercase text-[var(--text-muted)]">
                   Preset Tema
                 </p>
                 <ThemeSwitcher variant="segmented" />
@@ -680,10 +680,10 @@ export function AppShell({
 
               <Link
                 to="/"
-                className="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] rounded-[4px]"
+                className="inline-flex items-center gap-2.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] rounded-[4px]"
               >
                 <SurveyorEmblem size={30} />
-                <span className="font-display text-[20px] font-semibold leading-none tracking-[-0.02em] text-[var(--text-primary)]">
+                <span className="font-display text-[19px] sm:text-[20px] font-semibold leading-none tracking-[-0.02em] text-[var(--text-primary)] whitespace-nowrap">
                   FindIt
                   <span className="sm:hidden"> UPNVJT</span>
                 </span>
@@ -691,7 +691,7 @@ export function AppShell({
                   aria-hidden="true"
                   className="hidden sm:inline-block h-4 w-px bg-[var(--border-strong)]"
                 />
-                <span className="hidden sm:inline font-mono-data text-[10.5px] font-medium tracking-[0.09em] uppercase text-[var(--text-muted)]">
+                <span className="hidden sm:inline font-mono-data text-[11px] font-medium tracking-[0.08em] uppercase text-[var(--text-muted)]">
                   UPN &ldquo;VETERAN&rdquo; JAWA TIMUR
                 </span>
               </Link>
@@ -762,7 +762,8 @@ export function AppShell({
                 onClick={() => navigate("/lapor")}
                 className="lg:h-10 lg:px-4 lg:text-[13.5px]"
               >
-                Lapor Barang
+                <span className="hidden sm:inline">Lapor Barang</span>
+                <span className="sm:hidden">Lapor</span>
               </Button>
             </div>
           </div>
@@ -815,7 +816,7 @@ export function AppShell({
               <div className="font-display text-[17.5px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                 FindIt
               </div>
-              <div className="font-mono-data text-[10px] tracking-[0.08em] uppercase text-[var(--text-muted)]">
+              <div className="font-mono-data text-[11px] tracking-[0.07em] uppercase text-[var(--text-muted)]">
                 UPNVJT · IF221114
               </div>
             </div>
@@ -843,7 +844,7 @@ export function AppShell({
               aria-hidden="true"
             />
           </div>
-          <p className="mt-1 font-mono-data text-[10px] text-[var(--text-muted)]">
+          <p className="mt-1 font-mono-data text-[11px] text-[var(--text-muted)]">
             Portal OLTP &amp; Lab Bab 4–13
           </p>
         </div>

@@ -225,7 +225,7 @@ export function ThemeSwitcher({
         )}
         <ChevronDown
           className={[
-            "h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-150",
+            "h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-150 motion-reduce:transition-none",
             open ? "rotate-180" : "",
           ].join(" ")}
           aria-hidden="true"

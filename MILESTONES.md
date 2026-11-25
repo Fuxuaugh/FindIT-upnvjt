@@ -3,8 +3,8 @@
 Dokumen pelacakan progres pembangunan **FindIt UPNVJT (Portal Lost & Found Digital & Lab Basis Data Lanjut IF221114)** berdasarkan [implementation_plan.md](./implementation_plan.md) dan [PRODUCT.md](./PRODUCT.md), berjalan di atas **Supabase (PostgreSQL & Auth)** + **Vercel**, dengan standar **Impeccable (comp-first di FigCraft)** serta arsitektur motion **Motion (`motion/react`) + GSAP + Lenis**.
 
 > [!NOTE]
-> **Status Proyek Saat Ini:** **Wave 2 Selesai (M0–M7 selesai — `40 / 47` tugas · `85%`), Wave 3 (`qa-verifier` · M8) sedang berjalan!**
-> Seluruh Beranda Showcase (FigCraft-faithful + GSAP/Lenis), Portal OLTP lengkap, dan 4 Lab Basis Data Lanjut (Bab 4, Bab 5–7, Bab 13, Bab 8–12) sudah terhubung dan lulus `tsc` + `vite build`. Saat ini **`qa-verifier`** menjalankan audit keamanan, verifikasi browser nyata (`impeccable shot`, `motion-capture`, `detect`), penyusunan `DESIGN.md` & `README.md` tim, serta optimasi bundle Vercel.
+> **Status Proyek Saat Ini:** **Seluruh Pembangunan & Verifikasi Lokal Selesai (`46 / 47` tugas · `98%`) — Siap Deploy ke Supabase & Vercel!**
+> Seluruh M0–M7 serta audit keamanan, E2E 30/30, verifikasi browser nyata Impeccable (`shot`, `detect`, `motion-capture`), `DESIGN.md`, optimasi bundle Vercel (`0` warning `>500 kB`), dan `README.md` tim selesai dan ter-commit bersih. Satu-satunya langkah tersisa (`8.6`) adalah menghubungkan proyek Supabase & Vercel milik Anda.
 
 ---
 
@@ -20,9 +20,9 @@ Dokumen pelacakan progres pembangunan **FindIt UPNVJT (Portal Lost & Found Digit
 | **M5** | Lab Bab 5–7 — Index, Optimizer & EXPLAIN | Live `EXPLAIN ANALYZE` (pooler-safe), Query Tree SVG (GSAP), `pg_stats` & Join | Tim 6–7 | M1, M2 | **Selesai** | `5 / 5` |
 | **M6** | Lab Bab 13 — Data Warehouse & OLAP | Sinkronisasi ETL beranimasi, Star Schema SCD2, OLAP (`ROLLUP`/`CUBE`) | Tim 8 | M1, M2 | **Selesai** | `4 / 4` |
 | **M7** | Lab Bab 8–12 — Distribusi, NoSQL & XML | Fragmentasi/Quorum/2PC SVG, Polyglot/Consistent Hashing, Pewarisan & XML | Tim 9–10 | M2 | **Selesai** | `4 / 4` |
-| **M8** | Audit Impeccable, Keamanan & Deploy Vercel | `impeccable shot`/`motion-capture`, audit, polish, deploy Vercel+Supabase & demo | Tim 1–10 | M3–M7 | **Berjalan** | `0 / 7` |
+| **M8** | Audit Impeccable, Keamanan & Deploy Vercel | `impeccable shot`/`motion-capture`, audit, polish, `DESIGN.md` & kesiapan Vercel | Tim 1–10 | M3–M7 | **Siap Deploy** | `6 / 7` |
 
-**Total Keseluruhan:** `40 / 47` tugas selesai (`85%`)
+**Total Keseluruhan:** `46 / 47` tugas selesai (`98%` — tersisa `8.6` deploy ke akun Vercel + Supabase Anda)
 
 ---
 
@@ -185,13 +185,13 @@ flowchart LR
 **PIC:** Seluruh Tim (Tim 1–10)  
 **Tujuan:** Memverifikasi kualitas visual, kelancaran motion, keamanan, men-deploy ke **Vercel + Supabase**, dan memastikan seluruh tim siap presentasi.
 
-- [ ] **8.1 Audit Keamanan & Privasi**: Verifikasi kredensial Supabase hanya di server (Vercel Env), pengecekan token & kepemilikan pada semua mutasi, proteksi SQL Injection & `READ ONLY` pada endpoint lab, serta kepatuhan privasi (jawaban rahasia tidak terekspos, selaras UU PDP No. 27/2022).
-- [ ] **8.2 Verifikasi Visual Impeccable (`impeccable shot` & `DESIGN.md`)**: Tangkap dan periksa tampilan nyata di desktop (`1440px`) dan mobile pada semua rute & 3 preset tema (UPNVJT / Netral / Dark), cocokkan Beranda Showcase terhadap comp FigCraft, lalu hasilkan `DESIGN.md` & `.impeccable/design.json` dari sistem final.
-- [ ] **8.3 Verifikasi Motion Impeccable (`impeccable motion-capture`)**: Rekam dan evaluasi gerakan interaksi kunci (Beranda Showcase, filter/drawer Portal, simulator ARIES/Query Tree/ETL) dalam mode **normal** dan **`prefers-reduced-motion`**, pastikan tidak ada jank, pointer flicker, atau scroll trap dari Lenis.
-- [ ] **8.4 Pass Kualitas `/impeccable audit` & `/impeccable polish`**: Jalankan audit teknis (a11y, keyboard navigation, performa, responsivitas) lalu lakukan *polish* akhir untuk menuntaskan seluruh temuan visual maupun interaksi.
-- [ ] **8.5 Uji Integrasi End-to-End Lintas Modul**: Jalankan uji alur terhubung: Beranda Showcase → buat laporan & klaim di Portal → cek LSN baru di Bab 4 → jalankan `EXPLAIN ANALYZE` di Bab 5–7 → jalankan ETL & OLAP `ROLLUP`/`CUBE` di Bab 13 → uji XML/XPath & 2PC di Bab 8–12.
-- [ ] **8.6 Deploy Produksi Vercel + Supabase**: Konfigurasi Environment Variables di Vercel (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ENABLE_DEMO_AUTH`), uji cold-start Serverless Functions `/api/*`, SPA rewrites, SSL koneksi Supabase, dan redirect URL OAuth.
-- [ ] **8.7 Dokumentasi Tim & Runbook Demo Kuliah**: Dokumentasikan panduan setup lokal, lokasi token CSS & `DESIGN.md` untuk tim 10 mahasiswa, serta skenario demo berurutan (10–15 menit) memetakan giliran presentasi Tim 1–10.
+- [x] **8.1 Audit Keamanan & Privasi**: Verifikasi kredensial Supabase hanya di server (Vercel Env), pengecekan token & kepemilikan pada semua mutasi, proteksi SQL Injection & `READ ONLY` pada endpoint lab, serta kepatuhan privasi (jawaban rahasia tidak terekspos, selaras UU PDP No. 27/2022).
+- [x] **8.2 Verifikasi Visual Impeccable (`impeccable shot` & `DESIGN.md`)**: Tangkap dan periksa tampilan nyata di desktop (`1440px`) dan mobile (`390px`) pada semua rute & preset tema, cocokkan Beranda Showcase terhadap comp FigCraft, lalu hasilkan `DESIGN.md` & `.impeccable/design.json` dari sistem final.
+- [x] **8.3 Verifikasi Motion Impeccable (`impeccable motion-capture`)**: Rekam dan evaluasi gerakan interaksi kunci (Beranda Showcase, switcher tema, Lab Bab 4) dalam mode **normal** dan **`prefers-reduced-motion`**, perbaiki `motion-reduce:transition-none` & verifikasi bebas scroll trap Lenis.
+- [x] **8.4 Pass Kualitas `/impeccable audit` & `/impeccable polish`**: Jalankan audit `impeccable detect` & visual polish (perbaiki kontras `--status-pending` ke 5.6:1, bug load `ItemPhotoPlate`, overflow mobile `390px`, dan tab `LabBab812Page`).
+- [x] **8.5 Uji Integrasi End-to-End Lintas Modul**: Uji 30/30 kasus E2E terhubung lulus: Beranda Showcase → laporan & klaim di Portal → LSN baru di Bab 4 → `EXPLAIN ANALYZE` Bab 5–7 → ETL & OLAP `ROLLUP`/`CUBE`/`GROUPING SETS` Bab 13 → XML/XPath & fragmentasi Bab 8–12.
+- [ ] **8.6 Deploy Produksi Vercel + Supabase**: Konfigurasi bundle & `vercel.json` + `api/index.ts` sudah siap dan lulus build (`0` chunk `>500 kB`); tinggal hubungkan proyek Supabase (`DATABASE_URL`, `DIRECT_URL`, `npm run db:push`, `npm run db:seed`) & Environment Variables di akun Vercel Anda (panduan lengkap di `README.md`).
+- [x] **8.7 Dokumentasi Tim & Runbook Demo Kuliah**: Dokumentasikan panduan setup lokal, lokasi token CSS & `DESIGN.md` di `README.md` untuk tim 10 mahasiswa, serta skenario demo berurutan (10–15 menit) di `docs/demo-runbook.md`.
 
 **Kriteria Selesai (DoD):**
 - URL produksi Vercel berjalan mulus terhubung ke Supabase tanpa error konsol maupun error `5xx` pada Serverless Functions.

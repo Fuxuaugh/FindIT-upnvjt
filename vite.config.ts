@@ -26,5 +26,39 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, "/");
+          if (!normalized.includes("/node_modules/")) {
+            return undefined;
+          }
+          if (
+            normalized.includes("/node_modules/react/") ||
+            normalized.includes("/node_modules/react-dom/") ||
+            normalized.includes("/node_modules/react-router") ||
+            normalized.includes("/node_modules/scheduler/")
+          ) {
+            return "react-vendor";
+          }
+          if (
+            normalized.includes("/node_modules/motion") ||
+            normalized.includes("/node_modules/framer-motion") ||
+            normalized.includes("/node_modules/gsap") ||
+            normalized.includes("/node_modules/@gsap/") ||
+            normalized.includes("/node_modules/lenis")
+          ) {
+            return "motion-gsap-lenis";
+          }
+          if (normalized.includes("/node_modules/@supabase/")) {
+            return "supabase-vendor";
+          }
+          if (normalized.includes("/node_modules/lucide-react/")) {
+            return "lucide-vendor";
+          }
+          return undefined;
+        },
+      },
+    },
   },
 });

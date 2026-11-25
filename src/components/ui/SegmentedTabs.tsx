@@ -81,8 +81,9 @@ export function SegmentedTabs<T extends string>({
       <div
         role="tablist"
         aria-label={ariaLabel}
+        data-lenis-prevent
         className={[
-          "inline-flex items-center gap-5 border-b border-[var(--border-hairline)]",
+          "inline-flex max-w-full items-center gap-5 overflow-x-auto border-b border-[var(--border-hairline)]",
           className,
         ]
           .filter(Boolean)
@@ -137,8 +138,9 @@ export function SegmentedTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
+      data-lenis-prevent
       className={[
-        "inline-flex items-center rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-[3px]",
+        "inline-flex max-w-full items-center overflow-x-auto rounded-[var(--radius-control)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-[3px]",
         className,
       ]
         .filter(Boolean)
