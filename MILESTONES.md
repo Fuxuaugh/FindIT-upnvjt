@@ -3,8 +3,8 @@
 Dokumen pelacakan progres pembangunan **FindIt UPNVJT (Portal Lost & Found Digital & Lab Basis Data Lanjut IF221114)** berdasarkan [implementation_plan.md](./implementation_plan.md) dan [PRODUCT.md](./PRODUCT.md), berjalan di atas **Supabase (PostgreSQL & Auth)** + **Vercel**, dengan standar **Impeccable (comp-first di FigCraft)** serta arsitektur motion **Motion (`motion/react`) + GSAP + Lenis**.
 
 > [!NOTE]
-> **Status Proyek Saat Ini:** **Wave 1 Selesai (M0, M1, M2 selesai — `17 / 47` tugas · `36%`), Wave 2 sedang berjalan paralel!**
-> Fondasi Vercel+Supabase, skema Drizzle (OLTP + B-Tree/GIN + Star Schema SCD2), API Portal OLTP (13/13 smoke test lulus), sistem token 3 preset, engine Motion+GSAP+Lenis, copy deck anti-slop, dan dataset 160 barang UPNVJT sudah terpasang. Saat ini **`frontend`** membangun M3, **`lab-core`** membangun M4–M5, dan **`lab-analytics`** membangun M6–M7 secara paralel.
+> **Status Proyek Saat Ini:** **Wave 2 Selesai (M0–M7 selesai — `40 / 47` tugas · `85%`), Wave 3 (`qa-verifier` · M8) sedang berjalan!**
+> Seluruh Beranda Showcase (FigCraft-faithful + GSAP/Lenis), Portal OLTP lengkap, dan 4 Lab Basis Data Lanjut (Bab 4, Bab 5–7, Bab 13, Bab 8–12) sudah terhubung dan lulus `tsc` + `vite build`. Saat ini **`qa-verifier`** menjalankan audit keamanan, verifikasi browser nyata (`impeccable shot`, `motion-capture`, `detect`), penyusunan `DESIGN.md` & `README.md` tim, serta optimasi bundle Vercel.
 
 ---
 
@@ -15,14 +15,14 @@ Dokumen pelacakan progres pembangunan **FindIt UPNVJT (Portal Lost & Found Digit
 | **M0** | Kontrak Impeccable, FigCraft Comp, Fondasi & Motion | `PRODUCT.md`, FigCraft comp-first, stack Vercel+Supabase, tema & Motion+GSAP+Lenis | Tim 1–2 + Lead | — | **Selesai** | `7 / 7` |
 | **M1** | Skema Database Supabase, Indeks & Seed Data | Skema OLTP, B-Tree/GIN Index, Star Schema Bab 13, seed data & aset foto | Tim 3–4, 6–7, 8 | M0 | **Selesai** | `5 / 5` |
 | **M2** | Autentikasi Supabase & API Inti Portal OLTP | Supabase Auth + Demo Login, Vercel `/api/*`, CRUD ACID, auto-match & WAL log | Tim 3–4 | M1 | **Selesai** | `5 / 5` |
-| **M3** | Beranda Showcase & Portal Operasional | Beranda (sesuai comp FigCraft, GSAP+Lenis), katalog, detail (`layoutId`), klaim | Tim 1–2, 3–4 | M0, M2 | **Berjalan** | `0 / 6` |
-| **M4** | Lab Bab 4 — Recovery WAL & Audit Log | Tabel `item_logs` live & simulator ARIES beranimasi (`motion/react`) | Tim 5 | M2 | **Berjalan** | `0 / 4` |
-| **M5** | Lab Bab 5–7 — Index, Optimizer & EXPLAIN | Live `EXPLAIN ANALYZE` (pooler-safe), Query Tree SVG (GSAP), `pg_stats` & Join | Tim 6–7 | M1, M2 | **Berjalan** | `0 / 5` |
-| **M6** | Lab Bab 13 — Data Warehouse & OLAP | Sinkronisasi ETL beranimasi, Star Schema SCD2, OLAP (`ROLLUP`/`CUBE`) | Tim 8 | M1, M2 | **Berjalan** | `0 / 4` |
-| **M7** | Lab Bab 8–12 — Distribusi, NoSQL & XML | Fragmentasi/Quorum/2PC SVG, Polyglot/Consistent Hashing, Pewarisan & XML | Tim 9–10 | M2 | **Berjalan** | `0 / 4` |
-| **M8** | Audit Impeccable, Keamanan & Deploy Vercel | `impeccable shot`/`motion-capture`, audit, polish, deploy Vercel+Supabase & demo | Tim 1–10 | M3–M7 | Belum Mulai | `0 / 7` |
+| **M3** | Beranda Showcase & Portal Operasional | Beranda (sesuai comp FigCraft, GSAP+Lenis), katalog, detail (`layoutId`), klaim | Tim 1–2, 3–4 | M0, M2 | **Selesai** | `6 / 6` |
+| **M4** | Lab Bab 4 — Recovery WAL & Audit Log | Tabel `item_logs` live & simulator ARIES beranimasi (`motion/react`) | Tim 5 | M2 | **Selesai** | `4 / 4` |
+| **M5** | Lab Bab 5–7 — Index, Optimizer & EXPLAIN | Live `EXPLAIN ANALYZE` (pooler-safe), Query Tree SVG (GSAP), `pg_stats` & Join | Tim 6–7 | M1, M2 | **Selesai** | `5 / 5` |
+| **M6** | Lab Bab 13 — Data Warehouse & OLAP | Sinkronisasi ETL beranimasi, Star Schema SCD2, OLAP (`ROLLUP`/`CUBE`) | Tim 8 | M1, M2 | **Selesai** | `4 / 4` |
+| **M7** | Lab Bab 8–12 — Distribusi, NoSQL & XML | Fragmentasi/Quorum/2PC SVG, Polyglot/Consistent Hashing, Pewarisan & XML | Tim 9–10 | M2 | **Selesai** | `4 / 4` |
+| **M8** | Audit Impeccable, Keamanan & Deploy Vercel | `impeccable shot`/`motion-capture`, audit, polish, deploy Vercel+Supabase & demo | Tim 1–10 | M3–M7 | **Berjalan** | `0 / 7` |
 
-**Total Keseluruhan:** `17 / 47` tugas selesai (`36%`)
+**Total Keseluruhan:** `40 / 47` tugas selesai (`85%`)
 
 ---
 
@@ -107,12 +107,12 @@ flowchart LR
 **PIC:** Tim 1–2 (Frontend & Tema) & Tim 3–4 (Integrasi OLTP)  
 **Tujuan:** Mewujudkan Beranda Showcase sesuai comp **FigCraft** (tidak *plain*) serta alur operasional Portal yang gesit, taktil, dan rapi.
 
-- [ ] **3.1 Beranda Showcase Kampus (*Persuade + Experience Mode*)**: Bangun halaman pembuka editorial UPNVJT mengikuti comp **FigCraft** yang disetujui, lengkap dengan *authored focal entrance* (**GSAP Timeline**, `500–800ms`), telemetri live Supabase, pratinjau kartu barang temuan dokumenter, dan segmen *scroll-scrubbed* (**Lenis + GSAP ScrollTrigger**) **"Anatomi Satu Laporan FindIt"** (OLTP → WAL → Index → OLAP) dengan CTA instan ke Katalog & Lab.
-- [ ] **3.2 Katalog Barang & Metrik Operasional (*Operate Mode*)**: Bangun 4 ringkasan metrik datar, bilah pencarian, filter tersegmentasi dengan indikator `layoutId` (`motion/react`), grid kartu barang berdisiplin *zero-pill* (`Elektronik · Gedung FIK · 2 jam lalu`), animasi penyaringan daftar (`AnimatePresence` + stagger terbatas), dan hover aman `.card-surface`.
-- [ ] **3.3 Panel/Halaman Detail Barang & Suggested Matches**: Transisi buka-tutup halus (`300–450ms`, `data-lenis-prevent` pada drawer), foto `4:3` dengan fallback, linimasa status (`Dilaporkan → Menunggu Verifikasi → Terverifikasi → Dikembalikan`), daftar *Suggested Matches*, dan tombol **Ajukan Klaim Kepemilikan**.
-- [ ] **3.4 Form Lapor Barang**: Form tervalidasi untuk tipe Hilang/Temuan, kategori, gedung UPNVJT, waktu kejadian, deskripsi publik, atribut khusus kategori (`jsonb`), serta pertanyaan & jawaban verifikasi rahasia; tangani 7 state kontrol, error inline, dan toast konfirmasi (`motion/react`, tanpa `window.alert`).
-- [ ] **3.5 Modal Klaim & Tab Antrean Klaim**: Form pengajuan klaim (menjawab pertanyaan verifikasi + deskripsi bukti) dan halaman **Antrean Klaim** bagi pelapor/petugas untuk meninjau serta menekan *Setujui* atau *Tolak* secara atomik dengan momen *delight* terukur saat barang resmi terverifikasi/dikembalikan.
-- [ ] **3.6 Alur Login & Kelengkapan Profil Kampus**: Integrasikan Supabase Auth (Google / Email) + pemilih peran *Demo Quick-Login* saat mode demo aktif, tampilan status akun di Top Bar, dan modal/halaman kelengkapan profil (NIM/NPM, Fakultas, No WA) tanpa mengganggu mode jelajah baca publik.
+- [x] **3.1 Beranda Showcase Kampus (*Persuade + Experience Mode*)**: Bangun halaman pembuka editorial UPNVJT mengikuti comp **FigCraft** yang disetujui, lengkap dengan *authored focal entrance* (**GSAP Timeline**, `500–800ms`), telemetri live Supabase, pratinjau kartu barang temuan dokumenter, dan segmen *scroll-scrubbed* (**Lenis + GSAP ScrollTrigger**) **"Anatomi Satu Laporan FindIt"** (OLTP → WAL → Index → OLAP) dengan CTA instan ke Katalog & Lab.
+- [x] **3.2 Katalog Barang & Metrik Operasional (*Operate Mode*)**: Bangun 4 ringkasan metrik datar, bilah pencarian, filter tersegmentasi dengan indikator `layoutId` (`motion/react`), grid kartu barang berdisiplin *zero-pill* (`Elektronik · Gedung FIK · 2 jam lalu`), animasi penyaringan daftar (`AnimatePresence` + stagger terbatas), dan hover aman `.card-surface`.
+- [x] **3.3 Panel/Halaman Detail Barang & Suggested Matches**: Transisi buka-tutup halus (`300–450ms`, `data-lenis-prevent` pada drawer), foto `4:3` dengan fallback, linimasa status (`Dilaporkan → Menunggu Verifikasi → Terverifikasi → Dikembalikan`), daftar *Suggested Matches*, dan tombol **Ajukan Klaim Kepemilikan**.
+- [x] **3.4 Form Lapor Barang**: Form tervalidasi untuk tipe Hilang/Temuan, kategori, gedung UPNVJT, waktu kejadian, deskripsi publik, atribut khusus kategori (`jsonb`), serta pertanyaan & jawaban verifikasi rahasia; tangani 7 state kontrol, error inline, dan toast konfirmasi (`motion/react`, tanpa `window.alert`).
+- [x] **3.5 Modal Klaim & Tab Antrean Klaim**: Form pengajuan klaim (menjawab pertanyaan verifikasi + deskripsi bukti) dan halaman **Antrean Klaim** bagi pelapor/petugas untuk meninjau serta menekan *Setujui* atau *Tolak* secara atomik dengan momen *delight* terukur saat barang resmi terverifikasi/dikembalikan.
+- [x] **3.6 Alur Login & Kelengkapan Profil Kampus**: Integrasikan Supabase Auth (Google / Email) + pemilih peran *Demo Quick-Login* saat mode demo aktif, tampilan status akun di Top Bar, dan modal/halaman kelengkapan profil (NIM/NPM, Fakultas, No WA) tanpa mengganggu mode jelajah baca publik.
 
 **Kriteria Selesai (DoD):**
 - Beranda Showcase setia pada comp FigCraft dan mulus di-scroll (Lenis + GSAP), sementara Portal tetap instan (`150–250ms` di mode *Operate*).
@@ -124,10 +124,10 @@ flowchart LR
 **PIC:** Tim 5 (Bab 4 — Recovery & Logging)  
 **Tujuan:** Menghubungkan jejak transaksi nyata dari portal ke antarmuka lab serta menyediakan simulator interaktif pemulihan crash ARIES/WAL yang mudah diikuti secara visual.
 
-- [ ] **4.1 API Audit Trail WAL Nyata**: Bangun endpoint `GET /api/lab/wal/logs` untuk mengambil catatan `item_logs` PostgreSQL beserta filter `tx_id`, `op_type`, `item_id`, dan ringkasan statistik transaksi (`COMMIT` vs `ABORT` vs `CHECKPOINT`).
-- [ ] **4.2 Tab Audit Log Nyata (Two-Zone Sandbox)**: Tabel `item_logs` live (`data-lenis-prevent`, `JetBrains Mono` + `tabular-nums`) menampilkan `LSN`, `TxID`, operasi, barang terkait, status sebelum/sesudah dengan transisi masuk baris baru (`motion/react`) dan label teks status warna semantik.
-- [ ] **4.3 Engine Simulator ARIES / Crash Recovery**: Implementasikan state machine skenario transaksi klaim ganda (T1 commit, T2 aktif saat crash, T3 abort) lengkap dengan pemicu **Simulasi Crash** dan kontrol langkah bertahap (*Analysis → Redo → Undo dengan CLR*).
-- [ ] **4.4 Visualisasi Tabel Internal ARIES Beranimasi**: Visualisasikan perubahan `Transaction Table`, `Dirty Page Table`, dan perbandingan `Buffer vs Disk` secara sinkron dengan transisi sorotan `motion/react` (termasuk indikator crash & penyisipan record `CLR`) pada dek kontrol kanan (*Run, Step Forward, Simulate Crash, Reset*).
+- [x] **4.1 API Audit Trail WAL Nyata**: Bangun endpoint `GET /api/lab/wal/logs` untuk mengambil catatan `item_logs` PostgreSQL beserta filter `tx_id`, `op_type`, `item_id`, dan ringkasan statistik transaksi (`COMMIT` vs `ABORT` vs `CHECKPOINT`).
+- [x] **4.2 Tab Audit Log Nyata (Two-Zone Sandbox)**: Tabel `item_logs` live (`data-lenis-prevent`, `JetBrains Mono` + `tabular-nums`) menampilkan `LSN`, `TxID`, operasi, barang terkait, status sebelum/sesudah dengan transisi masuk baris baru (`motion/react`) dan label teks status warna semantik.
+- [x] **4.3 Engine Simulator ARIES / Crash Recovery**: Implementasikan state machine skenario transaksi klaim ganda (T1 commit, T2 aktif saat crash, T3 abort) lengkap dengan pemicu **Simulasi Crash** dan kontrol langkah bertahap (*Analysis → Redo → Undo dengan CLR*).
+- [x] **4.4 Visualisasi Tabel Internal ARIES Beranimasi**: Visualisasikan perubahan `Transaction Table`, `Dirty Page Table`, dan perbandingan `Buffer vs Disk` secara sinkron dengan transisi sorotan `motion/react` (termasuk indikator crash & penyisipan record `CLR`) pada dek kontrol kanan (*Run, Step Forward, Simulate Crash, Reset*).
 
 **Kriteria Selesai (DoD):**
 - Aksi nyata membuat laporan/klaim di Portal langsung muncul sebagai baris LSN baru di Tab Audit Log Bab 4.
@@ -139,11 +139,11 @@ flowchart LR
 **PIC:** Tim 6–7 (Bab 5–7 — Storage, Indexing & Optimizer)  
 **Tujuan:** Menjalankan `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` asli dari Supabase PostgreSQL secara aman dan memvisualisasikan struktur indeks serta model biaya join secara interaktif.
 
-- [ ] **5.1 API Live EXPLAIN Aman (Whitelisted, Read-Only & Pooler-Safe)**: Bangun endpoint `POST /api/lab/explain` berisi skenario query FindIt ter-whitelist (filter gedung+kategori, join `items ⋈ claims ⋈ locations`, filter atribut JSONB) dalam transaksi `BEGIN READ ONLY ... ROLLBACK` (aman di Supabase Transaction Pooler), dengan opsi toggle `SET LOCAL enable_indexscan = off` / `enable_bitmapscan = off`.
-- [ ] **5.2 API Statistik Katalog PostgreSQL**: Bangun endpoint `GET /api/lab/stats` yang membaca `pg_class` & `pg_stats` secara terkurasi untuk mengekspos jumlah baris (`n_r`), jumlah blok/halaman (`b_r`), daftar indeks aktif, dan kardinalitas nilai unik (`V(A, r)`).
-- [ ] **5.3 UI Live EXPLAIN & Visualisasi Query Tree SVG (GSAP)**: Render hasil JSON `EXPLAIN ANALYZE` menjadi diagram pohon eksekusi (*Query Tree*) dengan animasi alur node & jalur biaya berbasis **GSAP SVG**, panel perbandingan berdampingan (**Dengan Index** vs **Paksa Seq Scan**), waktu eksekusi (`ms`), planner cost, dan `shared hit blocks`.
-- [ ] **5.4 Simulator B+ Tree & Bitmap Index**: Bangun visualisasi interaktif jalur pencarian B+ Tree kode barang (animasi traversal node dengan **GSAP/Motion**) dan operasi bitwise Bitmap Index (`kategori='Elektronik' AND status='OPEN'`) terikat data FindIt.
-- [ ] **5.5 Kalkulator Biaya Join (Cost Model)**: Implementasikan komparator biaya I/O *Nested Loop Join vs Sort-Merge Join vs Hash Join* yang otomatis terisi oleh statistik nyata tabel (`b_r`, `b_s`) dengan kontrol ukuran buffer `M` dan batang perbandingan beranimasi halus.
+- [x] **5.1 API Live EXPLAIN Aman (Whitelisted, Read-Only & Pooler-Safe)**: Bangun endpoint `POST /api/lab/explain` berisi skenario query FindIt ter-whitelist (filter gedung+kategori, join `items ⋈ claims ⋈ locations`, filter atribut JSONB) dalam transaksi `BEGIN READ ONLY ... ROLLBACK` (aman di Supabase Transaction Pooler), dengan opsi toggle `SET LOCAL enable_indexscan = off` / `enable_bitmapscan = off`.
+- [x] **5.2 API Statistik Katalog PostgreSQL**: Bangun endpoint `GET /api/lab/stats` yang membaca `pg_class` & `pg_stats` secara terkurasi untuk mengekspos jumlah baris (`n_r`), jumlah blok/halaman (`b_r`), daftar indeks aktif, dan kardinalitas nilai unik (`V(A, r)`).
+- [x] **5.3 UI Live EXPLAIN & Visualisasi Query Tree SVG (GSAP)**: Render hasil JSON `EXPLAIN ANALYZE` menjadi diagram pohon eksekusi (*Query Tree*) dengan animasi alur node & jalur biaya berbasis **GSAP SVG**, panel perbandingan berdampingan (**Dengan Index** vs **Paksa Seq Scan**), waktu eksekusi (`ms`), planner cost, dan `shared hit blocks`.
+- [x] **5.4 Simulator B+ Tree & Bitmap Index**: Bangun visualisasi interaktif jalur pencarian B+ Tree kode barang (animasi traversal node dengan **GSAP/Motion**) dan operasi bitwise Bitmap Index (`kategori='Elektronik' AND status='OPEN'`) terikat data FindIt.
+- [x] **5.5 Kalkulator Biaya Join (Cost Model)**: Implementasikan komparator biaya I/O *Nested Loop Join vs Sort-Merge Join vs Hash Join* yang otomatis terisi oleh statistik nyata tabel (`b_r`, `b_s`) dengan kontrol ukuran buffer `M` dan batang perbandingan beranimasi halus.
 
 **Kriteria Selesai (DoD):**
 - Menjalankan skenario query di UI menghasilkan *execution plan* asli dari Supabase PostgreSQL dan menunjukkan perbedaan terukur antara *Index/Bitmap Scan* dan *Seq Scan*.
@@ -155,10 +155,10 @@ flowchart LR
 **PIC:** Tim 8 (Bab 13 — Data Warehouse & OLAP)  
 **Tujuan:** Mendemonstrasikan alur lengkap OLTP → ETL → Star Schema → Query Analitik OLAP nyata di PostgreSQL dengan visualisasi interaktif.
 
-- [ ] **6.1 Pipeline & API Sinkronisasi ETL**: Bangun `POST /api/lab/olap/etl` untuk mengekstrak, membersihkan, dan memuat data terbaru dari `items` + `claims` ke `dim_waktu`, `dim_lokasi` (mendukung simulasi pembaruan SCD Type 2), `dim_kategori`, dan `fact_lost_found`, serta mengembalikan log baris yang masuk/diperbarui.
-- [ ] **6.2 API Query OLAP PostgreSQL**: Bangun `GET /api/lab/olap/query` yang mengeksekusi query analitik asli `GROUP BY ROLLUP`, `GROUP BY CUBE`, dan `GROUPING SETS` dengan parameter operasi *Roll-up*, *Drill-down*, *Slice*, dan *Dice*, sekaligus mengembalikan cuplikan SQL asli yang berjalan.
-- [ ] **6.3 Visualisasi Star Schema & Aliran ETL (GSAP SVG)**: Bangun diagram interaktif Skema Bintang FindIt (`fact_lost_found` + 3 tabel dimensi + status SCD Type 2) di mana tombol **Jalankan Sinkronisasi ETL** memicu animasi aliran paket data nyata di jalur SVG menuju tabel fakta beserta log hasil ETL.
-- [ ] **6.4 OLAP Cube Explorer (Pivot + Grafik + SQL)**: Bangun kontrol *Roll-up* (Gedung → Fakultas), *Drill-down* (Semester → Bulan), *Slice* (Hilang/Temuan), *Dice* (multi-dimensi), serta mode `ROLLUP`/`CUBE`/`GROUPING SETS` yang menampilkan tabel pivot (`data-lenis-prevent`, `tabular-nums`), grafik batang komparatif bertransisi (`motion/react`), dan panel SQL.
+- [x] **6.1 Pipeline & API Sinkronisasi ETL**: Bangun `POST /api/lab/olap/etl` untuk mengekstrak, membersihkan, dan memuat data terbaru dari `items` + `claims` ke `dim_waktu`, `dim_lokasi` (mendukung simulasi pembaruan SCD Type 2), `dim_kategori`, dan `fact_lost_found`, serta mengembalikan log baris yang masuk/diperbarui.
+- [x] **6.2 API Query OLAP PostgreSQL**: Bangun `GET /api/lab/olap/query` yang mengeksekusi query analitik asli `GROUP BY ROLLUP`, `GROUP BY CUBE`, dan `GROUPING SETS` dengan parameter operasi *Roll-up*, *Drill-down*, *Slice*, dan *Dice*, sekaligus mengembalikan cuplikan SQL asli yang berjalan.
+- [x] **6.3 Visualisasi Star Schema & Aliran ETL (GSAP SVG)**: Bangun diagram interaktif Skema Bintang FindIt (`fact_lost_found` + 3 tabel dimensi + status SCD Type 2) di mana tombol **Jalankan Sinkronisasi ETL** memicu animasi aliran paket data nyata di jalur SVG menuju tabel fakta beserta log hasil ETL.
+- [x] **6.4 OLAP Cube Explorer (Pivot + Grafik + SQL)**: Bangun kontrol *Roll-up* (Gedung → Fakultas), *Drill-down* (Semester → Bulan), *Slice* (Hilang/Temuan), *Dice* (multi-dimensi), serta mode `ROLLUP`/`CUBE`/`GROUPING SETS` yang menampilkan tabel pivot (`data-lenis-prevent`, `tabular-nums`), grafik batang komparatif bertransisi (`motion/react`), dan panel SQL.
 
 **Kriteria Selesai (DoD):**
 - Data barang baru yang baru saja dilaporkan di Portal dapat langsung ditarik melalui tombol **Jalankan Sinkronisasi ETL** dan tercermin pada angka agregasi OLAP.
@@ -170,10 +170,10 @@ flowchart LR
 **PIC:** Tim 9–10 (Bab 8–12 — Distribusi, NoSQL & OODB/XML)  
 **Tujuan:** Melengkapi seluruh cakupan silabus Bab 8–12 melalui modul simulasi dan transformasi interaktif yang membaca dataset nyata FindIt dari PostgreSQL.
 
-- [ ] **7.1 API Data Transformasi & Ekspor XML**: Bangun endpoint `/api/lab/advanced/*` untuk ringkasan fragmentasi horizontal per zona fakultas, transformasi data barang nyata ke format Polyglot (KV, JSON Document, Graph nodes/edges), serta generator dokumen XML + evaluasi filter XPath.
-- [ ] **7.2 Modul Bab 8–9 (Distribusi & Paralel)**: Visualisasi fragmentasi horizontal barang per zona fakultas (FIK, FT, FEB, Pusat), kalkulator *Quorum* (`N, R, W`) & *Speedup Amdahl*, serta simulator protokol *Two-Phase Commit (2PC)* dengan animasi pesan `PREPARE / VOTE / COMMIT` antar node berbasis **GSAP SVG**.
-- [ ] **7.3 Modul Bab 10–11 (NoSQL & Big Data)**: Pratinjau 4 model data FindIt (Key-Value cache Redis, Dokumen JSON MongoDB, Graph jejaring relasi barang–gedung–pelapor, dan cincin *Consistent Hashing* interaktif) serta simulasi alur *MapReduce* agregasi lokasi/kategori terbanyak.
-- [ ] **7.4 Modul Bab 12 (OODB & XML)**: Demo pewarisan atribut kategori barang (`Item → Elektronik / Dokumen / Kunci` berbasis `atribut_khusus`), panel **Hasilkan & Query XML** dengan filter **XPath** langsung pada data barang nyata (transisi hasil `motion/react`), dan tombol unduh laporan XML tervalidasi.
+- [x] **7.1 API Data Transformasi & Ekspor XML**: Bangun endpoint `/api/lab/advanced/*` untuk ringkasan fragmentasi horizontal per zona fakultas, transformasi data barang nyata ke format Polyglot (KV, JSON Document, Graph nodes/edges), serta generator dokumen XML + evaluasi filter XPath.
+- [x] **7.2 Modul Bab 8–9 (Distribusi & Paralel)**: Visualisasi fragmentasi horizontal barang per zona fakultas (FIK, FT, FEB, Pusat), kalkulator *Quorum* (`N, R, W`) & *Speedup Amdahl*, serta simulator protokol *Two-Phase Commit (2PC)* dengan animasi pesan `PREPARE / VOTE / COMMIT` antar node berbasis **GSAP SVG**.
+- [x] **7.3 Modul Bab 10–11 (NoSQL & Big Data)**: Pratinjau 4 model data FindIt (Key-Value cache Redis, Dokumen JSON MongoDB, Graph jejaring relasi barang–gedung–pelapor, dan cincin *Consistent Hashing* interaktif) serta simulasi alur *MapReduce* agregasi lokasi/kategori terbanyak.
+- [x] **7.4 Modul Bab 12 (OODB & XML)**: Demo pewarisan atribut kategori barang (`Item → Elektronik / Dokumen / Kunci` berbasis `atribut_khusus`), panel **Hasilkan & Query XML** dengan filter **XPath** langsung pada data barang nyata (transisi hasil `motion/react`), dan tombol unduh laporan XML tervalidasi.
 
 **Kriteria Selesai (DoD):**
 - Seluruh panel Bab 8–12 membaca data aktual dari database FindIt (bukan sekadar data statis mati).
