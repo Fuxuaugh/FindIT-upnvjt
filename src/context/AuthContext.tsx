@@ -57,7 +57,7 @@ export interface AuthContextValue {
     rememberMe?: boolean,
   ) => Promise<User>;
   registerAccount: (payload: AuthRegisterRequest) => Promise<User>;
-  loginWithDemo: (role: "MAHASISWA" | "PETUGAS") => Promise<User>;
+  loginWithDemo: (role: "MAHASISWA" | "PETUGAS" | "ADMIN") => Promise<User>;
   loginWithSupabaseGoogle: () => Promise<void>;
   updateProfile: (payload: UpdateProfileRequest) => Promise<User>;
   logout: () => Promise<void>;
@@ -197,12 +197,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const loginWithDemo = useCallback(
-    async (role: "MAHASISWA" | "PETUGAS"): Promise<User> => {
+    async (role: "MAHASISWA" | "PETUGAS" | "ADMIN"): Promise<User> => {
       const session = await api.demoLogin(role);
       applySession(session.user, session.token, "demo", true);
+      const roleLabel =
+        role === "ADMIN"
+          ? "Admin Layanan"
+          : role === "PETUGAS"
+            ? "Petugas Kampus"
+            : "Mahasiswa UPNVJT";
       toast.success(
         COPY.toast.loggedIn.title,
-        `${session.user.nama} (${role === "PETUGAS" ? "Petugas Kampus" : "Mahasiswa UPNVJT"})`,
+        `${session.user.nama} (${roleLabel})`,
       );
       return session.user;
     },

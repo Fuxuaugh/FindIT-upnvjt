@@ -7,6 +7,7 @@ Portal pelaporan, pencarian, pencocokan otomatis, dan verifikasi serah terima ba
 ## Fitur Utama
 
 - **10 Layar Produk Terpadu**: Beranda, Katalog Barang & Filter 9 Gedung, Detail Barang + Suggested Matches, Modal Ajukan Klaim, Antrean Klaim, Masuk, Registrasi Akun, Lapor Hilang/Temuan, Profil Pengguna, dan Tentang Kami.
+- **Dasbor Admin Terpisah (`/admin/*`)**: Console back-office khusus peran `PETUGAS` / `ADMIN` (terisolasi dari navbar publik) berisi Analitik OLAP (`GROUP BY ROLLUP`, `CUBE`, Window Functions), Log Transaksi (`item_logs` berpola WAL/LSN), Ekspor Laporan SQL/XML (`XMLELEMENT`/`XMLAGG`, CSV, JSON), serta Diagnostik Indeks & `EXPLAIN ANALYZE` read-only.
 - **Pencarian Cepat & Pencocokan Otomatis**: Indeks Composite B-Tree & GIN JSONB pada PostgreSQL/Supabase serta skor kecocokan otomatis (`% Cocok`) antara laporan Hilang dan Temuan.
 - **Verifikasi Anti-Klaim Palsu (SHA-256)**: Jawaban pertanyaan rahasia disimpan dalam bentuk hash tersalt di server dan **tidak pernah** dikirim ke klien publik.
 - **Perlindungan Privasi Kontak (UU PDP No. 27/2022)**: Nomor WhatsApp pengklaim disembunyikan di semua endpoint publik dan baru dibuka oleh server setelah klaim berstatus `APPROVED`.
@@ -63,4 +64,5 @@ npm run build
 
 - **Mahasiswa**: `23081010042@student.upnjatim.ac.id` (atau NPM `23081010042`) · Sandi: `findit1234`
 - **Petugas Kampus**: `budi.santoso@upnjatim.ac.id` · Sandi: `findit1234`
+- **Admin Layanan (`/admin`)**: `findit@student.upnjatim.ac.id` · Sandi: `findit1234`
 - Atau daftar akun civitas baru langsung melalui halaman `/register`.

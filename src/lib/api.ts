@@ -1,5 +1,13 @@
 import type {
+  AdminAnalyticsResponse,
+  AdminAuditLogsResponse,
+  AdminDiagnosticsResponse,
+  AdminExplainPresetId,
+  AdminExplainResultResponse,
+  AdminExportFormat,
+  AdminExportPreviewResponse,
   ApiErrorResponse,
+  AuditOpType,
   AuthLoginRequest,
   AuthMeResponse,
   AuthRegisterRequest,
@@ -269,7 +277,7 @@ export const api = {
     });
   },
 
-  demoLogin(role: "MAHASISWA" | "PETUGAS"): Promise<AuthSessionResponse> {
+  demoLogin(role: "MAHASISWA" | "PETUGAS" | "ADMIN"): Promise<AuthSessionResponse> {
     return apiFetch<AuthSessionResponse>("/api/auth/demo-login", {
       method: "POST",
       body: JSON.stringify({ role }),
@@ -286,6 +294,114 @@ export const api = {
     return apiFetch<{ user: User }>("/api/auth/profile", {
       method: "PATCH",
       body: JSON.stringify(payload),
+    });
+  },
+
+  // --------------------------------------------------------------------------
+  // Admin Dashboard APIs (Wajib role PETUGAS / ADMIN)
+  // --------------------------------------------------------------------------
+
+  getAdminAnalytics(params: {
+    tipe?: ItemType;
+    status?: ItemStatus;
+    kategori?: ItemCategory;
+  } = {}): Promise<AdminAnalyticsResponse> {
+    const qs = buildQueryString({
+      tipe: params.tipe,
+      status: params.status,
+      kategori: params.kategori,
+    });
+    return apiFetch<AdminAnalyticsResponse>(`/api/admin/analytics${qs}`);
+  },
+
+  getAdminAuditLogs(params: {
+    opType?: AuditOpType;
+    q?: string;
+    limit?: number;
+  } = {}): Promise<AdminAuditLogsResponse> {
+    const qs = buildQueryString({
+      opType: params.opType,
+      q: params.q,
+      limit: params.limit,
+    });
+    return apiFetch<AdminAuditLogsResponse>(`/api/admin/audit-logs${qs}`);
+  },
+
+  getAdminExportPreview(params: {
+    tipe?: ItemType;
+    status?: ItemStatus;
+    kategori?: ItemCategory;
+    kodeGedung?: string;
+  } = {}): Promise<AdminExportPreviewResponse> {
+    const qs = buildQueryString({
+      tipe: params.tipe,
+      status: params.status,
+      kategori: params.kategori,
+      kodeGedung: params.kodeGedung,
+    });
+    return apiFetch<AdminExportPreviewResponse>(`/api/admin/export/preview${qs}`);
+  },
+
+  async downloadAdminExport(params: {
+    format: AdminExportFormat;
+    tipe?: ItemType;
+    status?: ItemStatus;
+    kategori?: ItemCategory;
+    kodeGedung?: string;
+  }): Promise<{ filename: string; sizeBytes: number }> {
+    const qs = buildQueryString({
+      format: params.format,
+      tipe: params.tipe,
+      status: params.status,
+      kategori: params.kategori,
+      kodeGedung: params.kodeGedung,
+    });
+    const token = getAuthToken();
+    const headers = new Headers();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    const response = await fetch(`/api/admin/export${qs}`, { headers });
+    if (!response.ok) {
+      let message = "Gagal mengunduh berkas laporan.";
+      try {
+        const err = (await response.json()) as Partial<ApiErrorResponse>;
+        if (err?.error?.message) message = err.error.message;
+      } catch {
+        // Abaikan
+      }
+      throw new ApiClientError(response.status, `HTTP_${response.status}`, message);
+    }
+
+    const blob = await response.blob();
+    const cd = response.headers.get("content-disposition") ?? "";
+    const match = cd.match(/filename="([^"]+)"/);
+    const filename = match?.[1] ?? `findit-upnvjt-laporan.${params.format}`;
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    return { filename, sizeBytes: blob.size };
+  },
+
+  getAdminDiagnostics(): Promise<AdminDiagnosticsResponse> {
+    return apiFetch<AdminDiagnosticsResponse>("/api/admin/diagnostics");
+  },
+
+  runAdminAnalyze(): Promise<AdminDiagnosticsResponse> {
+    return apiFetch<AdminDiagnosticsResponse>("/api/admin/diagnostics/analyze", {
+      method: "POST",
+    });
+  },
+
+  runAdminExplain(presetId: AdminExplainPresetId): Promise<AdminExplainResultResponse> {
+    return apiFetch<AdminExplainResultResponse>("/api/admin/diagnostics/explain", {
+      method: "POST",
+      body: JSON.stringify({ presetId }),
     });
   },
 };

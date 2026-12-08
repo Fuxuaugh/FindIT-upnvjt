@@ -419,6 +419,18 @@ export default function ProfilePage() {
                 </dl>
 
                 <div className="mt-6 space-y-2.5 border-t border-[var(--border-hairline)] pt-5">
+                  {(user.role === "ADMIN" || user.role === "PETUGAS") && (
+                    <Button
+                      variant="accent"
+                      size="md"
+                      fullWidth
+                      leftIcon={<ShieldCheck className="h-4 w-4" />}
+                      rightIcon={<ArrowRight className="h-4 w-4" />}
+                      onClick={() => navigate("/admin")}
+                    >
+                      Buka Dasbor Admin
+                    </Button>
+                  )}
                   <Button
                     variant="primary"
                     size="md"

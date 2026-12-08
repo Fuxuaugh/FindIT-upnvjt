@@ -208,7 +208,7 @@ export interface ClaimsListResponse {
 }
 
 export interface AuthDemoLoginRequest {
-  role: "MAHASISWA" | "PETUGAS";
+  role: "MAHASISWA" | "PETUGAS" | "ADMIN";
 }
 
 export interface AuthLoginRequest {
@@ -296,4 +296,151 @@ export interface ApiErrorResponse {
     message: string;
     details?: Record<string, string[]>;
   };
+}
+
+// ============================================================================
+// Admin Dashboard Contracts (OLAP Bab 13, Audit Bab 4, SQL/XML Bab 12, EXPLAIN Bab 5-7)
+// ============================================================================
+
+export type AdminExportFormat = "xml" | "csv" | "json";
+
+export type AdminExplainPresetId =
+  | "catalog_composite"
+  | "building_timeline"
+  | "jsonb_gin"
+  | "rollup_olap";
+
+export interface AdminRollupRow {
+  fakultasZona: string | null;
+  kodeGedung: string | null;
+  namaGedung: string | null;
+  totalKasus: number;
+  hilang: number;
+  temuan: number;
+  dikembalikan: number;
+  tingkatKembaliPersen: number;
+  groupingLevel: "DETAIL" | "SUBTOTAL_ZONA" | "GRAND_TOTAL";
+  groupingCode: number;
+}
+
+export interface AdminCubeRow {
+  kategori: string | null;
+  tipe: string | null;
+  totalKasus: number;
+  dikembalikan: number;
+  dalamVerifikasi: number;
+  tingkatKembaliPersen: number;
+  groupingCode: number;
+}
+
+export interface AdminMonthlyTrendRow {
+  bulan: string;
+  labelBulan: string;
+  jumlahKasus: number;
+  dikembalikan: number;
+  kumulatifKasus: number;
+  selisihBulanLalu: number | null;
+  porsiPersen: number;
+}
+
+export interface AdminBuildingRankRow {
+  peringkat: number;
+  kodeGedung: string;
+  namaGedung: string;
+  fakultasZona: string;
+  totalKasus: number;
+  dikembalikan: number;
+  tingkatKembaliPersen: number;
+  porsiPersen: number;
+}
+
+export interface AdminAnalyticsResponse {
+  dbMode: DbMode;
+  sqlBacked: boolean;
+  filters: {
+    tipe?: ItemType;
+    status?: ItemStatus;
+    kategori?: ItemCategory;
+  };
+  kpi: {
+    totalKasus: number;
+    hilangAktif: number;
+    temuanMenunggu: number;
+    dalamVerifikasi: number;
+    dikembalikan: number;
+    tingkatKembaliPersen: number;
+    rataDurasiKembaliJam: number;
+    totalKlaimPending: number;
+  };
+  rollupByZoneBuilding: AdminRollupRow[];
+  cubeByCategoryType: AdminCubeRow[];
+  monthlyTrend: AdminMonthlyTrendRow[];
+  buildingRanking: AdminBuildingRankRow[];
+  sqlSnippets: {
+    rollup: string;
+    cube: string;
+    windowTrend: string;
+  };
+}
+
+export interface AdminAuditLogsResponse {
+  dbMode: DbMode;
+  total: number;
+  latestLsn: number;
+  summaryByOp: Array<{ opType: AuditOpType; count: number }>;
+  logs: ItemLog[];
+}
+
+export interface AdminExportPreviewResponse {
+  dbMode: DbMode;
+  sqlXmlUsed: boolean;
+  totalRows: number;
+  generatedAt: string;
+  privacyNote: string;
+  xmlPreview: string;
+  sqlSnippet: string;
+}
+
+export interface AdminTableStat {
+  tableName: string;
+  liveTuples: number;
+  deadTuples: number;
+  seqScan: number;
+  idxScan: number;
+  lastAnalyze: string | null;
+}
+
+export interface AdminIndexInfo {
+  tableName: string;
+  indexName: string;
+  indexType: string;
+  indexDef: string;
+}
+
+export interface AdminExplainPreset {
+  id: AdminExplainPresetId;
+  title: string;
+  subtitle: string;
+  targetIndex: string;
+  sql: string;
+}
+
+export interface AdminDiagnosticsResponse {
+  dbMode: DbMode;
+  postgresVersion: string;
+  tables: AdminTableStat[];
+  indexes: AdminIndexInfo[];
+  presets: AdminExplainPreset[];
+}
+
+export interface AdminExplainResultResponse {
+  dbMode: DbMode;
+  executedLive: boolean;
+  preset: AdminExplainPreset;
+  planningTimeMs: number;
+  executionTimeMs: number;
+  rootNodeType: string;
+  usesIndex: boolean;
+  planLines: string[];
+  rawPlanJson: unknown;
 }

@@ -361,3 +361,31 @@ export async function requireAuth(
     return next(err);
   }
 }
+
+/**
+ * Middleware kontrol akses berbasis peran (RBAC — Bab 11 Slide 20).
+ * Wajib dipasang setelah `requireAuth`.
+ */
+export function requireRole(...allowedRoles: UserRole[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.authUser) {
+      return next(
+        new AppError(
+          401,
+          "UNAUTHORIZED",
+          "Autentikasi diperlukan untuk mengakses layanan administrasi.",
+        ),
+      );
+    }
+    if (!allowedRoles.includes(req.authUser.role)) {
+      return next(
+        new AppError(
+          403,
+          "FORBIDDEN",
+          `Akses ditolak (RBAC). Fitur ini khusus peran ${allowedRoles.join(" / ")}; akun Anda berperan ${req.authUser.role}.`,
+        ),
+      );
+    }
+    return next();
+  };
+}

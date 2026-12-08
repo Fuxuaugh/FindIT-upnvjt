@@ -75,6 +75,7 @@ export interface SeedLogInput {
 export const DEMO_USERS = {
   MAHASISWA_UID: "demo-mahasiswa-upnvjt",
   PETUGAS_UID: "demo-petugas-upnvjt",
+  ADMIN_UID: "seed-admin-findit",
 } as const;
 
 export const SEED_LOCATIONS: SeedLocationInput[] = [

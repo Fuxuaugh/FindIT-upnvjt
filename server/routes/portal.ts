@@ -134,6 +134,8 @@ const listItemsQuerySchema = z.object({
   kodeGedung: z.string().trim().max(32).optional(),
   status: z.enum(["OPEN", "MATCHED", "CLAIMED", "RETURNED"]).optional(),
   q: z.string().trim().max(120).optional(),
+  attrKey: z.string().trim().max(48).optional(),
+  attrValue: z.string().trim().max(120).optional(),
   mine: z.enum(["true", "false"]).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
   offset: z.coerce.number().int().min(0).optional(),
@@ -338,82 +340,72 @@ portalRouter.get(
   asyncHandler(async (_req, res) => {
     if (await isPostgresActive()) {
       const db = getDb()!;
-      const allLocations = await db.select().from(schema.locations);
-      const allItems = await db
+
+      // Agregasi langsung di PostgreSQL (Bab 6-7 & Bab 13: hindari menarik semua baris ke memori JS)
+      const [itemAgg] = await db
         .select({
-          id: schema.items.id,
-          tipe: schema.items.tipe,
-          status: schema.items.status,
-          kategori: schema.items.kategori,
-          locationId: schema.items.locationId,
+          totalItems: sql<number>`count(*)::int`,
+          hilangAktif: sql<number>`count(*) filter (where ${schema.items.tipe} = 'HILANG' and ${schema.items.status} <> 'RETURNED')::int`,
+          temuanMenunggu: sql<number>`count(*) filter (where ${schema.items.tipe} = 'TEMUAN' and ${schema.items.status} in ('OPEN', 'MATCHED'))::int`,
+          dalamVerifikasi: sql<number>`count(*) filter (where ${schema.items.status} = 'CLAIMED')::int`,
+          dikembalikan: sql<number>`count(*) filter (where ${schema.items.status} = 'RETURNED')::int`,
         })
         .from(schema.items);
 
-      const [pendingClaims] = await db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(schema.claims)
-        .where(eq(schema.claims.statusKlaim, "PENDING"));
-
-      const approvedClaims = await db
+      const [claimAgg] = await db
         .select({
-          createdAt: schema.claims.createdAt,
-          resolvedAt: schema.claims.resolvedAt,
+          totalClaimsPending: sql<number>`count(*) filter (where ${schema.claims.statusKlaim} = 'PENDING')::int`,
+          rataDurasiKembaliJam: sql<number>`coalesce(round(avg(greatest(0.5, extract(epoch from (${schema.claims.resolvedAt} - ${schema.claims.createdAt})) / 3600.0)) filter (where ${schema.claims.statusKlaim} = 'APPROVED' and ${schema.claims.resolvedAt} is not null)::numeric, 1), 4.2)::float`,
         })
-        .from(schema.claims)
-        .where(eq(schema.claims.statusKlaim, "APPROVED"));
+        .from(schema.claims);
 
-      const durationsHours = approvedClaims
-        .filter((c) => c.resolvedAt)
-        .map((c) => {
-          const diffMs = c.resolvedAt!.getTime() - c.createdAt.getTime();
-          return Math.max(0.5, diffMs / (3600 * 1000));
-        });
-      const rataDurasiKembaliJam =
-        durationsHours.length > 0
-          ? Math.round(
-              (durationsHours.reduce((a, b) => a + b, 0) / durationsHours.length) * 10,
-            ) / 10
-          : 4.2;
+      const locationRows = await db
+        .select({
+          locationId: schema.locations.id,
+          kodeGedung: schema.locations.kodeGedung,
+          namaGedung: schema.locations.namaGedung,
+          jumlah: sql<number>`count(${schema.items.id})::int`,
+        })
+        .from(schema.locations)
+        .leftJoin(schema.items, eq(schema.items.locationId, schema.locations.id))
+        .groupBy(
+          schema.locations.id,
+          schema.locations.kodeGedung,
+          schema.locations.namaGedung,
+        )
+        .orderBy(sql`count(${schema.items.id}) desc`, asc(schema.locations.id));
 
-      const totalItems = allItems.length;
-      const hilangAktif = allItems.filter(
-        (i) => i.tipe === "HILANG" && i.status !== "RETURNED",
-      ).length;
-      const temuanMenunggu = allItems.filter(
-        (i) => i.tipe === "TEMUAN" && (i.status === "OPEN" || i.status === "MATCHED"),
-      ).length;
-      const dalamVerifikasi = allItems.filter((i) => i.status === "CLAIMED").length;
-      const dikembalikan = allItems.filter((i) => i.status === "RETURNED").length;
+      const categoryRows = await db
+        .select({
+          kategori: schema.items.kategori,
+          jumlah: sql<number>`count(*)::int`,
+        })
+        .from(schema.items)
+        .groupBy(schema.items.kategori)
+        .orderBy(sql`count(*) desc`, asc(schema.items.kategori));
+
+      const totalItems = itemAgg?.totalItems ?? 0;
+      const dikembalikan = itemAgg?.dikembalikan ?? 0;
       const tingkatPengembalianPersen =
         totalItems > 0 ? Math.round((dikembalikan / totalItems) * 1000) / 10 : 0;
 
-      const locCounts = new Map<number, number>();
-      const catCounts = new Map<ItemCategory, number>();
-      for (const item of allItems) {
-        locCounts.set(item.locationId, (locCounts.get(item.locationId) ?? 0) + 1);
-        const cat = item.kategori as ItemCategory;
-        catCounts.set(cat, (catCounts.get(cat) ?? 0) + 1);
-      }
-
-      const byLocation = allLocations
-        .map((l) => ({
-          locationId: l.id,
-          kodeGedung: l.kodeGedung,
-          namaGedung: l.namaGedung,
-          jumlah: locCounts.get(l.id) ?? 0,
-        }))
-        .sort((a, b) => b.jumlah - a.jumlah);
+      const byLocation = locationRows.map((l) => ({
+        locationId: l.locationId,
+        kodeGedung: l.kodeGedung,
+        namaGedung: l.namaGedung,
+        jumlah: l.jumlah,
+      }));
 
       const topLoc = byLocation[0];
       const response: MetricsResponse = {
         dbMode: "postgres",
         totalItems,
-        hilangAktif,
-        temuanMenunggu,
-        dalamVerifikasi,
+        hilangAktif: itemAgg?.hilangAktif ?? 0,
+        temuanMenunggu: itemAgg?.temuanMenunggu ?? 0,
+        dalamVerifikasi: itemAgg?.dalamVerifikasi ?? 0,
         dikembalikan,
         tingkatPengembalianPersen,
-        rataDurasiKembaliJam,
+        rataDurasiKembaliJam: claimAgg?.rataDurasiKembaliJam ?? 4.2,
         gedungTeraktif: topLoc
           ? {
               locationId: topLoc.locationId,
@@ -422,10 +414,11 @@ portalRouter.get(
               jumlahKasus: topLoc.jumlah,
             }
           : null,
-        totalClaimsPending: pendingClaims?.count ?? 0,
-        byCategory: Array.from(catCounts.entries())
-          .map(([kategori, jumlah]) => ({ kategori, jumlah }))
-          .sort((a, b) => b.jumlah - a.jumlah),
+        totalClaimsPending: claimAgg?.totalClaimsPending ?? 0,
+        byCategory: categoryRows.map((c) => ({
+          kategori: c.kategori as ItemCategory,
+          jumlah: c.jumlah,
+        })),
         byLocation,
       };
       return res.json(response);
@@ -478,6 +471,10 @@ portalRouter.get(
       if (query.mine === "true" && req.authUser) {
         conditions.push(eq(schema.items.reporterId, req.authUser.id));
       }
+      if (query.attrKey && query.attrValue) {
+        const jsonbFilter = JSON.stringify({ [query.attrKey]: query.attrValue });
+        conditions.push(sql`${schema.items.atributKhusus} @> ${jsonbFilter}::jsonb`);
+      }
       if (query.q) {
         const pattern = `%${query.q}%`;
         conditions.push(
@@ -485,6 +482,7 @@ portalRouter.get(
             ilike(schema.items.namaBarang, pattern),
             ilike(schema.items.deskripsiPublik, pattern),
             ilike(schema.items.kategori, pattern),
+            sql`${schema.items.atributKhusus}::text ilike ${pattern}`,
           ),
         );
       }
@@ -591,19 +589,6 @@ portalRouter.get(
       const allLocations = await db.select().from(schema.locations);
       const locationMap = new Map<number, Location>(allLocations.map((l) => [l.id, l]));
 
-      const allUsers = await db
-        .select({
-          id: schema.users.id,
-          nama: schema.users.nama,
-          npmNim: schema.users.npmNim,
-          fakultas: schema.users.fakultas,
-          role: schema.users.role,
-        })
-        .from(schema.users);
-      const userMap = new Map<number, UserSummary>(
-        allUsers.map((u) => [u.id, { ...u, role: u.role as UserRole }]),
-      );
-
       const logRows = await db
         .select()
         .from(schema.itemLogs)
@@ -622,6 +607,32 @@ portalRouter.get(
         .where(eq(schema.items.tipe, oppositeType))
         .orderBy(desc(schema.items.waktuKejadian))
         .limit(120);
+
+      // Push-down seleksi: hanya ambil baris users yang direferensikan (hindari full table scan)
+      const neededUserIds = Array.from(
+        new Set<number>([
+          itemRow.reporterId,
+          ...logRows.map((l) => l.actorId).filter((uid): uid is number => uid !== null),
+          ...candidateRows.map((c) => c.reporterId),
+        ]),
+      );
+
+      const userMap = new Map<number, UserSummary>();
+      if (neededUserIds.length > 0) {
+        const userRows = await db
+          .select({
+            id: schema.users.id,
+            nama: schema.users.nama,
+            npmNim: schema.users.npmNim,
+            fakultas: schema.users.fakultas,
+            role: schema.users.role,
+          })
+          .from(schema.users)
+          .where(inArray(schema.users.id, neededUserIds));
+        for (const u of userRows) {
+          userMap.set(u.id, { ...u, role: u.role as UserRole });
+        }
+      }
 
       const targetPublic = serializePgItemPublic(itemRow, locationMap, userMap);
       const candidatesPublic = candidateRows.map((r) =>

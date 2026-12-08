@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   BrowserRouter,
+  Navigate,
   Route,
   Routes,
   useLocation,
@@ -41,6 +42,15 @@ const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
+
+// Lazy-load Dasbor Admin secara terpisah agar bundle web utama tetap ringan & bersih
+const AdminShell = lazy(() =>
+  import("./components/layout/AdminShell").then((m) => ({ default: m.AdminShell })),
+);
+const AdminOverviewPage = lazy(() => import("./pages/admin/AdminOverviewPage"));
+const AdminAuditPage = lazy(() => import("./pages/admin/AdminAuditPage"));
+const AdminExportPage = lazy(() => import("./pages/admin/AdminExportPage"));
+const AdminDiagnosticsPage = lazy(() => import("./pages/admin/AdminDiagnosticsPage"));
 
 interface RouteErrorBoundaryState {
   hasError: boolean;
@@ -129,11 +139,14 @@ function NotFoundPage() {
 function AppRoutesShell() {
   const location = useLocation();
   const { user, logout } = useAuth();
+  const isAdminRoute =
+    location.pathname === "/admin" || location.pathname.startsWith("/admin/");
   const [pendingClaimsCount, setPendingClaimsCount] = useState<
     number | undefined
   >(undefined);
 
   useEffect(() => {
+    if (isAdminRoute) return;
     let active = true;
     void api
       .getMetrics()
@@ -144,13 +157,36 @@ function AppRoutesShell() {
     return () => {
       active = false;
     };
-  }, [location.pathname]);
+  }, [location.pathname, isAdminRoute]);
 
   const pageFallback = (
     <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10">
       <SkeletonCardGrid count={4} />
     </div>
   );
+
+  if (isAdminRoute) {
+    return (
+      <>
+        <ScrollManager />
+        <RouteErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={pageFallback}>
+            <AdminShell>
+              <Suspense fallback={pageFallback}>
+                <Routes>
+                  <Route path="/admin" element={<AdminOverviewPage />} />
+                  <Route path="/admin/audit" element={<AdminAuditPage />} />
+                  <Route path="/admin/ekspor" element={<AdminExportPage />} />
+                  <Route path="/admin/performa" element={<AdminDiagnosticsPage />} />
+                  <Route path="/admin/*" element={<Navigate to="/admin" replace />} />
+                </Routes>
+              </Suspense>
+            </AdminShell>
+          </Suspense>
+        </RouteErrorBoundary>
+      </>
+    );
+  }
 
   return (
     <>

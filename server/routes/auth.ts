@@ -34,7 +34,7 @@ function verifyUserPassword(plain: string, stored: string): boolean {
 }
 
 const demoLoginSchema = z.object({
-  role: z.enum(["MAHASISWA", "PETUGAS"]),
+  role: z.enum(["MAHASISWA", "PETUGAS", "ADMIN"]),
 });
 
 const localLoginSchema = z.object({
@@ -285,7 +285,11 @@ authRouter.post(
 
     const { role } = demoLoginSchema.parse(req.body);
     const targetUid =
-      role === "PETUGAS" ? DEMO_USERS.PETUGAS_UID : DEMO_USERS.MAHASISWA_UID;
+      role === "ADMIN"
+        ? DEMO_USERS.ADMIN_UID
+        : role === "PETUGAS"
+          ? DEMO_USERS.PETUGAS_UID
+          : DEMO_USERS.MAHASISWA_UID;
     const seedProfile = SEED_USERS.find((u) => u.uid === targetUid)!;
 
     const user = await upsertAuthenticatedUser({

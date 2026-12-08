@@ -1,5 +1,11 @@
 import crypto from "node:crypto";
 import type {
+  AdminAnalyticsResponse,
+  AdminAuditLogsResponse,
+  AdminBuildingRankRow,
+  AdminCubeRow,
+  AdminMonthlyTrendRow,
+  AdminRollupRow,
   AuditOpType,
   AuthRegisterRequest,
   Claim,
@@ -78,6 +84,8 @@ export interface ItemFilterQuery {
   kodeGedung?: string;
   status?: ItemStatus;
   q?: string;
+  attrKey?: string;
+  attrValue?: string;
   mineOnlyForUserId?: number;
   limit?: number;
   offset?: number;
@@ -489,6 +497,12 @@ export class InMemoryFindItStore {
           return false;
         }
       }
+      if (filters.attrKey && filters.attrValue) {
+        const val = item.atributKhusus?.[filters.attrKey];
+        if (val === undefined || val === null || String(val).toLowerCase() !== filters.attrValue.toLowerCase()) {
+          return false;
+        }
+      }
       if (queryLower) {
         const loc = locMap.get(item.locationId);
         const attrText = Object.values(item.atributKhusus ?? {})
@@ -858,6 +872,353 @@ export class InMemoryFindItStore {
       totalClaimsPending,
       byCategory,
       byLocation,
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // Admin Dashboard Fallbacks (OLAP, Audit Log, Export, Diagnostics)
+  // --------------------------------------------------------------------------
+
+  public getAdminAnalytics(
+    filters: { tipe?: ItemType; status?: ItemStatus; kategori?: ItemCategory },
+    sqlSnippets: AdminAnalyticsResponse["sqlSnippets"],
+  ): AdminAnalyticsResponse {
+    const locMap = this.getLocationMap();
+    const filtered = this.items.filter((i) => {
+      if (filters.tipe && i.tipe !== filters.tipe) return false;
+      if (filters.status && i.status !== filters.status) return false;
+      if (filters.kategori && i.kategori !== filters.kategori) return false;
+      return true;
+    });
+
+    const totalKasus = filtered.length;
+    const hilangAktif = filtered.filter((i) => i.tipe === "HILANG" && i.status !== "RETURNED").length;
+    const temuanMenunggu = filtered.filter(
+      (i) => i.tipe === "TEMUAN" && (i.status === "OPEN" || i.status === "MATCHED"),
+    ).length;
+    const dalamVerifikasi = filtered.filter((i) => i.status === "CLAIMED").length;
+    const dikembalikan = filtered.filter((i) => i.status === "RETURNED").length;
+    const tingkatKembaliPersen =
+      totalKasus > 0 ? Math.round((dikembalikan / totalKasus) * 1000) / 10 : 0;
+
+    const metrics = this.getMetrics();
+
+    // 1. ROLLUP (fakultasZona, (kodeGedung, namaGedung))
+    const zoneBuildingMap = new Map<
+      string,
+      Map<
+        string,
+        { namaGedung: string; total: number; hilang: number; temuan: number; kembali: number }
+      >
+    >();
+
+    for (const item of filtered) {
+      const loc = locMap.get(item.locationId);
+      const zona = loc?.fakultasZona ?? "Lainnya";
+      const kode = loc?.kodeGedung ?? "UNK";
+      const nama = loc?.namaGedung ?? "Tidak Diketahui";
+      if (!zoneBuildingMap.has(zona)) zoneBuildingMap.set(zona, new Map());
+      const bMap = zoneBuildingMap.get(zona)!;
+      const curr = bMap.get(kode) ?? {
+        namaGedung: nama,
+        total: 0,
+        hilang: 0,
+        temuan: 0,
+        kembali: 0,
+      };
+      curr.total += 1;
+      if (item.tipe === "HILANG") curr.hilang += 1;
+      if (item.tipe === "TEMUAN") curr.temuan += 1;
+      if (item.status === "RETURNED") curr.kembali += 1;
+      bMap.set(kode, curr);
+    }
+
+    const rollupByZoneBuilding: AdminRollupRow[] = [];
+    const sortedZones = Array.from(zoneBuildingMap.keys()).sort();
+    let grandTotal = 0;
+    let grandHilang = 0;
+    let grandTemuan = 0;
+    let grandKembali = 0;
+
+    for (const zona of sortedZones) {
+      const bMap = zoneBuildingMap.get(zona)!;
+      let zTotal = 0;
+      let zHilang = 0;
+      let zTemuan = 0;
+      let zKembali = 0;
+
+      const sortedBuildings = Array.from(bMap.entries()).sort(
+        (a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]),
+      );
+      for (const [kode, agg] of sortedBuildings) {
+        zTotal += agg.total;
+        zHilang += agg.hilang;
+        zTemuan += agg.temuan;
+        zKembali += agg.kembali;
+        rollupByZoneBuilding.push({
+          fakultasZona: zona,
+          kodeGedung: kode,
+          namaGedung: agg.namaGedung,
+          totalKasus: agg.total,
+          hilang: agg.hilang,
+          temuan: agg.temuan,
+          dikembalikan: agg.kembali,
+          tingkatKembaliPersen:
+            agg.total > 0 ? Math.round((agg.kembali / agg.total) * 1000) / 10 : 0,
+          groupingLevel: "DETAIL",
+          groupingCode: 0,
+        });
+      }
+
+      grandTotal += zTotal;
+      grandHilang += zHilang;
+      grandTemuan += zTemuan;
+      grandKembali += zKembali;
+      rollupByZoneBuilding.push({
+        fakultasZona: zona,
+        kodeGedung: null,
+        namaGedung: null,
+        totalKasus: zTotal,
+        hilang: zHilang,
+        temuan: zTemuan,
+        dikembalikan: zKembali,
+        tingkatKembaliPersen: zTotal > 0 ? Math.round((zKembali / zTotal) * 1000) / 10 : 0,
+        groupingLevel: "SUBTOTAL_ZONA",
+        groupingCode: 1,
+      });
+    }
+
+    if (grandTotal > 0) {
+      rollupByZoneBuilding.push({
+        fakultasZona: null,
+        kodeGedung: null,
+        namaGedung: null,
+        totalKasus: grandTotal,
+        hilang: grandHilang,
+        temuan: grandTemuan,
+        dikembalikan: grandKembali,
+        tingkatKembaliPersen:
+          grandTotal > 0 ? Math.round((grandKembali / grandTotal) * 1000) / 10 : 0,
+        groupingLevel: "GRAND_TOTAL",
+        groupingCode: 3,
+      });
+    }
+
+    // 2. CUBE (kategori, tipe)
+    const cubeDetail = new Map<string, { total: number; kembali: number; verif: number }>();
+    const catTotals = new Map<string, { total: number; kembali: number; verif: number }>();
+    const typeTotals = new Map<string, { total: number; kembali: number; verif: number }>();
+
+    for (const item of filtered) {
+      const k = `${item.kategori}||${item.tipe}`;
+      const d = cubeDetail.get(k) ?? { total: 0, kembali: 0, verif: 0 };
+      d.total += 1;
+      if (item.status === "RETURNED") d.kembali += 1;
+      if (item.status === "CLAIMED") d.verif += 1;
+      cubeDetail.set(k, d);
+
+      const c = catTotals.get(item.kategori) ?? { total: 0, kembali: 0, verif: 0 };
+      c.total += 1;
+      if (item.status === "RETURNED") c.kembali += 1;
+      if (item.status === "CLAIMED") c.verif += 1;
+      catTotals.set(item.kategori, c);
+
+      const t = typeTotals.get(item.tipe) ?? { total: 0, kembali: 0, verif: 0 };
+      t.total += 1;
+      if (item.status === "RETURNED") t.kembali += 1;
+      if (item.status === "CLAIMED") t.verif += 1;
+      typeTotals.set(item.tipe, t);
+    }
+
+    const cubeByCategoryType: AdminCubeRow[] = [];
+    for (const [key, agg] of Array.from(cubeDetail.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0]),
+    )) {
+      const [kategori, tipe] = key.split("||");
+      cubeByCategoryType.push({
+        kategori,
+        tipe,
+        totalKasus: agg.total,
+        dikembalikan: agg.kembali,
+        dalamVerifikasi: agg.verif,
+        tingkatKembaliPersen:
+          agg.total > 0 ? Math.round((agg.kembali / agg.total) * 1000) / 10 : 0,
+        groupingCode: 0,
+      });
+    }
+    for (const [kategori, agg] of Array.from(catTotals.entries()).sort(
+      (a, b) => b[1].total - a[1].total,
+    )) {
+      cubeByCategoryType.push({
+        kategori,
+        tipe: null,
+        totalKasus: agg.total,
+        dikembalikan: agg.kembali,
+        dalamVerifikasi: agg.verif,
+        tingkatKembaliPersen:
+          agg.total > 0 ? Math.round((agg.kembali / agg.total) * 1000) / 10 : 0,
+        groupingCode: 1,
+      });
+    }
+    for (const [tipe, agg] of Array.from(typeTotals.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0]),
+    )) {
+      cubeByCategoryType.push({
+        kategori: null,
+        tipe,
+        totalKasus: agg.total,
+        dikembalikan: agg.kembali,
+        dalamVerifikasi: agg.verif,
+        tingkatKembaliPersen:
+          agg.total > 0 ? Math.round((agg.kembali / agg.total) * 1000) / 10 : 0,
+        groupingCode: 2,
+      });
+    }
+    if (totalKasus > 0) {
+      cubeByCategoryType.push({
+        kategori: null,
+        tipe: null,
+        totalKasus,
+        dikembalikan,
+        dalamVerifikasi,
+        tingkatKembaliPersen: tingkatKembaliPersen,
+        groupingCode: 3,
+      });
+    }
+
+    // 3. Monthly Trend (Window Functions equivalent: SUM OVER, LAG, porsi)
+    const monthMap = new Map<string, { total: number; kembali: number }>();
+    for (const item of filtered) {
+      const d = new Date(item.waktuKejadian);
+      const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const curr = monthMap.get(ym) ?? { total: 0, kembali: 0 };
+      curr.total += 1;
+      if (item.status === "RETURNED") curr.kembali += 1;
+      monthMap.set(ym, curr);
+    }
+    const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    const monthNames = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "Mei",
+      "Jun",
+      "Jul",
+      "Agu",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Des",
+    ];
+    let cumulative = 0;
+    let prevCount: number | null = null;
+    const monthlyTrend: AdminMonthlyTrendRow[] = sortedMonths.map(([bulan, agg]) => {
+      cumulative += agg.total;
+      const diff = prevCount === null ? null : agg.total - prevCount;
+      prevCount = agg.total;
+      const [y, m] = bulan.split("-");
+      const labelBulan = `${monthNames[Math.max(0, Number(m) - 1)] ?? m} ${y}`;
+      return {
+        bulan,
+        labelBulan,
+        jumlahKasus: agg.total,
+        dikembalikan: agg.kembali,
+        kumulatifKasus: cumulative,
+        selisihBulanLalu: diff,
+        porsiPersen: totalKasus > 0 ? Math.round((agg.total / totalKasus) * 10000) / 100 : 0,
+      };
+    });
+
+    // 4. Building Ranking (RANK() OVER)
+    const perLoc = this.locations.map((loc) => {
+      const locItems = filtered.filter((i) => i.locationId === loc.id);
+      const total = locItems.length;
+      const kembali = locItems.filter((i) => i.status === "RETURNED").length;
+      return {
+        kodeGedung: loc.kodeGedung,
+        namaGedung: loc.namaGedung,
+        fakultasZona: loc.fakultasZona,
+        totalKasus: total,
+        dikembalikan: kembali,
+        tingkatKembaliPersen: total > 0 ? Math.round((kembali / total) * 1000) / 10 : 0,
+        porsiPersen: totalKasus > 0 ? Math.round((total / totalKasus) * 10000) / 100 : 0,
+      };
+    });
+    perLoc.sort((a, b) => b.totalKasus - a.totalKasus || a.kodeGedung.localeCompare(b.kodeGedung));
+    const buildingRanking: AdminBuildingRankRow[] = perLoc.map((row, idx) => ({
+      peringkat: idx + 1,
+      ...row,
+    }));
+
+    return {
+      dbMode: "memory",
+      sqlBacked: false,
+      filters,
+      kpi: {
+        totalKasus,
+        hilangAktif,
+        temuanMenunggu,
+        dalamVerifikasi,
+        dikembalikan,
+        tingkatKembaliPersen,
+        rataDurasiKembaliJam: metrics.rataDurasiKembaliJam,
+        totalKlaimPending: metrics.totalClaimsPending,
+      },
+      rollupByZoneBuilding,
+      cubeByCategoryType,
+      monthlyTrend,
+      buildingRanking,
+      sqlSnippets,
+    };
+  }
+
+  public getAdminAuditLogs(filters: {
+    opType?: AuditOpType;
+    q?: string;
+    limit?: number;
+  }): AdminAuditLogsResponse {
+    const qLower = filters.q?.trim().toLowerCase();
+    const opCounts = new Map<AuditOpType, number>();
+    let latestLsn = 1000;
+
+    for (const l of this.logs) {
+      opCounts.set(l.opType, (opCounts.get(l.opType) ?? 0) + 1);
+      if (l.lsn > latestLsn) latestLsn = l.lsn;
+    }
+
+    const enriched = this.logs
+      .map((l) => this.toItemLog(l))
+      .filter((l) => {
+        if (filters.opType && l.opType !== filters.opType) return false;
+        if (qLower) {
+          const hay =
+            `${l.lsn} ${l.txId} ${l.opType} ${l.catatan} ${l.itemNama ?? ""} ${l.actorNama ?? ""} ${l.itemId ?? ""}`.toLowerCase();
+          if (!hay.includes(qLower)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.lsn - a.lsn);
+
+    const limit = filters.limit ?? 80;
+    return {
+      dbMode: "memory",
+      total: enriched.length,
+      latestLsn,
+      summaryByOp: Array.from(opCounts.entries())
+        .map(([opType, count]) => ({ opType, count }))
+        .sort((a, b) => b.count - a.count),
+      logs: enriched.slice(0, limit),
+    };
+  }
+
+  public getAdminTableCounts(): Record<string, number> {
+    return {
+      users: this.users.length,
+      locations: this.locations.length,
+      items: this.items.length,
+      claims: this.claims.length,
+      item_logs: this.logs.length,
     };
   }
 }
