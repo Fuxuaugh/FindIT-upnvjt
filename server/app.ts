@@ -1,9 +1,9 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
-import { errorHandler, notFoundHandler } from "./middleware/error";
-import { authRouter } from "./routes/auth";
-import { portalRouter } from "./routes/portal";
+import { errorHandler, notFoundHandler } from "./middleware/error.js";
+import { authRouter } from "./routes/auth.js";
+import { portalRouter } from "./routes/portal.js";
 
 export function createApp() {
   const app = express();

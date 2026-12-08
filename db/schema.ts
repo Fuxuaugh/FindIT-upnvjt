@@ -8,7 +8,7 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
-import type { ItemAttributes } from "../shared/types";
+import type { ItemAttributes } from "../shared/types.js";
 
 // ============================================================================
 // Skema Database Operasional FindIt UPNVJT (PostgreSQL / Supabase)
@@ -26,6 +26,7 @@ export const users = pgTable(
     noWa: varchar("no_wa", { length: 32 }),
     fakultas: varchar("fakultas", { length: 120 }).notNull(),
     role: varchar("role", { length: 24 }).notNull().default("MAHASISWA"),
+    passwordHash: varchar("password_hash", { length: 256 }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index("idx_users_role_fakultas").on(table.role, table.fakultas)],
@@ -74,6 +75,8 @@ export const items = pgTable(
     index("idx_items_location_waktu_desc").on(table.locationId, table.waktuKejadian.desc()),
     // GIN Index pada kolom atribut detail JSONB
     index("idx_items_atribut_khusus_gin").using("gin", table.atributKhusus),
+    // Index FK pelapor
+    index("idx_items_reporter_id").on(table.reporterId),
   ],
 );
 
@@ -117,6 +120,7 @@ export const itemLogs = pgTable(
   (table) => [
     index("idx_item_logs_item_lsn").on(table.itemId, table.lsn),
     index("idx_item_logs_tx_id").on(table.txId),
+    index("idx_item_logs_actor_id").on(table.actorId),
   ],
 );
 

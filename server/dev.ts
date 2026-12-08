@@ -1,7 +1,7 @@
 import "dotenv/config";
-import { resolveDbMode } from "../db/index";
-import app from "./app";
-import { isDemoAuthEnabled } from "./middleware/auth";
+import { resolveDbMode } from "../db/index.js";
+import app from "./app.js";
+import { isDemoAuthEnabled } from "./middleware/auth.js";
 
 const PORT = Number(process.env.PORT) || 3001;
 

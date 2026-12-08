@@ -24,10 +24,10 @@ import type {
   UserGender,
   UserRole,
   UserSummary,
-} from "../shared/types";
-import { hashSecretAnswer, verifySecretAnswer } from "./crypto";
-import { computeSuggestedMatches } from "./matching";
-import { buildSeedDataset } from "./seed-data";
+} from "../shared/types.js";
+import { hashSecretAnswer, verifySecretAnswer } from "./crypto.js";
+import { computeSuggestedMatches } from "./matching.js";
+import { buildSeedDataset } from "./seed-data.js";
 
 interface InternalItem {
   id: number;
@@ -409,6 +409,11 @@ export class InMemoryFindItStore {
       );
     }
     return { ...found };
+  }
+
+  public getUserByUid(uid: string): User | null {
+    const found = this.users.find((u) => u.uid === uid);
+    return found ? { ...found } : null;
   }
 
   public upsertUser(input: {

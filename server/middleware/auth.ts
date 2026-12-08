@@ -2,11 +2,11 @@ import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { eq } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
-import { getDb, isPostgresActive, schema } from "../../db/index";
-import { getMemoryStore } from "../../db/memory-store";
-import { SEED_USERS } from "../../db/seed-data";
-import type { AuthProviderMode, User, UserGender, UserRole } from "../../shared/types";
-import { AppError } from "./error";
+import { getDb, isPostgresActive, schema } from "../../db/index.js";
+import { getMemoryStore } from "../../db/memory-store.js";
+import { SEED_USERS } from "../../db/seed-data.js";
+import type { AuthProviderMode, User, UserGender, UserRole } from "../../shared/types.js";
+import { AppError } from "./error.js";
 
 declare global {
   namespace Express {
@@ -18,6 +18,7 @@ declare global {
 }
 
 const DEMO_TOKEN_PREFIX = "demo.";
+const SESSION_TOKEN_PREFIX = "sess.";
 const DEMO_TOKEN_TTL_SECONDS = 60 * 60 * 24; // 24 jam
 
 export function isDemoAuthEnabled(): boolean {
@@ -60,7 +61,10 @@ interface DemoTokenPayload {
   exp: number;
 }
 
-export function signDemoToken(user: User): { token: string; expiresAt: string } {
+export function signDemoToken(
+  user: User,
+  prefix: typeof DEMO_TOKEN_PREFIX | typeof SESSION_TOKEN_PREFIX = DEMO_TOKEN_PREFIX,
+): { token: string; expiresAt: string } {
   const iat = Math.floor(Date.now() / 1000);
   const exp = iat + DEMO_TOKEN_TTL_SECONDS;
   const payload: DemoTokenPayload = {
@@ -77,14 +81,21 @@ export function signDemoToken(user: User): { token: string; expiresAt: string } 
     .digest("base64url");
 
   return {
-    token: `${DEMO_TOKEN_PREFIX}${encodedPayload}.${signature}`,
+    token: `${prefix}${encodedPayload}.${signature}`,
     expiresAt: new Date(exp * 1000).toISOString(),
   };
 }
 
-export function verifyDemoToken(token: string): DemoTokenPayload | null {
-  if (!token.startsWith(DEMO_TOKEN_PREFIX)) return null;
-  const body = token.slice(DEMO_TOKEN_PREFIX.length);
+export function signSessionToken(user: User): { token: string; expiresAt: string } {
+  return signDemoToken(user, SESSION_TOKEN_PREFIX);
+}
+
+export function verifySignedToken(
+  token: string,
+  prefix: typeof DEMO_TOKEN_PREFIX | typeof SESSION_TOKEN_PREFIX,
+): DemoTokenPayload | null {
+  if (!token.startsWith(prefix)) return null;
+  const body = token.slice(prefix.length);
   const dotIdx = body.lastIndexOf(".");
   if (dotIdx <= 0) return null;
 
@@ -114,6 +125,10 @@ export function verifyDemoToken(token: string): DemoTokenPayload | null {
   } catch {
     return null;
   }
+}
+
+export function verifyDemoToken(token: string): DemoTokenPayload | null {
+  return verifySignedToken(token, DEMO_TOKEN_PREFIX);
 }
 
 export function serializeUserRow(row: typeof schema.users.$inferSelect): User {
@@ -206,6 +221,26 @@ function extractBearerToken(req: Request): string | null {
 async function resolveAuthFromToken(
   token: string,
 ): Promise<{ user: User; provider: AuthProviderMode } | null> {
+  if (token.startsWith(SESSION_TOKEN_PREFIX)) {
+    const payload = verifySignedToken(token, SESSION_TOKEN_PREFIX);
+    if (!payload) return null;
+
+    if (await isPostgresActive()) {
+      const db = getDb()!;
+      const [row] = await db
+        .select()
+        .from(schema.users)
+        .where(eq(schema.users.uid, payload.uid))
+        .limit(1);
+      if (!row) return null;
+      return { user: serializeUserRow(row), provider: "demo" };
+    }
+
+    const memUser = getMemoryStore().getUserByUid(payload.uid);
+    if (!memUser) return null;
+    return { user: memUser, provider: "demo" };
+  }
+
   if (token.startsWith(DEMO_TOKEN_PREFIX)) {
     if (!isDemoAuthEnabled()) {
       return null;
@@ -237,6 +272,8 @@ async function resolveAuthFromToken(
 
   const sbUser = data.user;
   const meta = (sbUser.user_metadata ?? {}) as Record<string, unknown>;
+  // Keamanan Supabase: baca role otorisasi HANYA dari app_metadata (tidak dapat diubah pengguna), BUKAN user_metadata
+  const appMeta = (sbUser.app_metadata ?? {}) as Record<string, unknown>;
   const email = sbUser.email || `${sbUser.id}@student.upnjatim.ac.id`;
   const nama =
     (typeof meta.full_name === "string" && meta.full_name) ||
@@ -251,7 +288,7 @@ async function resolveAuthFromToken(
   const jenisKelamin: UserGender | null =
     rawJk === "PEREMPUAN" || rawJk === "LAKI_LAKI" ? rawJk : null;
   const noWa = typeof meta.no_wa === "string" ? meta.no_wa : null;
-  const rawRole = typeof meta.role === "string" ? meta.role.toUpperCase() : "";
+  const rawRole = typeof appMeta.role === "string" ? appMeta.role.toUpperCase() : "";
   const role: UserRole =
     rawRole === "PETUGAS" || rawRole === "ADMIN" ? rawRole : "MAHASISWA";
 

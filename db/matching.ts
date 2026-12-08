@@ -1,4 +1,4 @@
-import type { ItemPublic, Location, SuggestedMatch } from "../shared/types";
+import type { ItemPublic, Location, SuggestedMatch } from "../shared/types.js";
 
 const STOPWORDS = new Set([
   "di",

@@ -1,8 +1,8 @@
 import "dotenv/config";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import type { DbMode } from "../shared/types";
-import * as schema from "./schema";
+import type { DbMode } from "../shared/types.js";
+import * as schema from "./schema.js";
 
 const { Pool } = pg;
 

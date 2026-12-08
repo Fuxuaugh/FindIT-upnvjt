@@ -1,9 +1,16 @@
+import crypto from "node:crypto";
 import "dotenv/config";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import * as schema from "./schema";
-import { buildSeedDataset } from "./seed-data";
+import * as schema from "./schema.js";
+import { buildSeedDataset } from "./seed-data.js";
+
+function hashSeedPassword(plain: string, uid: string): string {
+  const salt = crypto.createHash("sha256").update(`findit-seed-salt:${uid}`).digest("hex").slice(0, 24);
+  const derived = crypto.scryptSync(plain, salt, 32).toString("hex");
+  return `${salt}:${derived}`;
+}
 
 const { Pool } = pg;
 
@@ -69,7 +76,10 @@ async function main() {
     for (const user of dataset.users) {
       await db
         .insert(schema.users)
-        .values(user)
+        .values({
+          ...user,
+          passwordHash: hashSeedPassword("findit1234", user.uid),
+        })
         .onConflictDoNothing({ target: schema.users.uid });
     }
     const allUsers = await db.select().from(schema.users);

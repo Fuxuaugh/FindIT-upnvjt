@@ -7,8 +7,8 @@ import type {
   ItemType,
   UserGender,
   UserRole,
-} from "../shared/types";
-import { hashSecretAnswer } from "./crypto";
+} from "../shared/types.js";
+import { hashSecretAnswer } from "./crypto.js";
 
 export interface SeedUserInput {
   uid: string;

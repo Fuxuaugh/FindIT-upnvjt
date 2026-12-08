@@ -1,18 +1,37 @@
-import { eq } from "drizzle-orm";
+import crypto from "node:crypto";
+import { eq, ilike, or } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
-import { getDb, isPostgresActive, schema } from "../../db/index";
-import { getMemoryStore } from "../../db/memory-store";
-import { DEMO_USERS, SEED_USERS } from "../../db/seed-data";
-import type { AuthMeResponse, AuthSessionResponse } from "../../shared/types";
+import { getDb, isPostgresActive, schema } from "../../db/index.js";
+import { getMemoryStore } from "../../db/memory-store.js";
+import { DEMO_USERS, SEED_USERS } from "../../db/seed-data.js";
+import type { AuthMeResponse, AuthSessionResponse } from "../../shared/types.js";
 import {
   isDemoAuthEnabled,
   requireAuth,
   serializeUserRow,
   signDemoToken,
+  signSessionToken,
   upsertAuthenticatedUser,
-} from "../middleware/auth";
-import { AppError, asyncHandler } from "../middleware/error";
+} from "../middleware/auth.js";
+import { AppError, asyncHandler } from "../middleware/error.js";
+
+function hashUserPassword(plain: string): string {
+  const salt = crypto.randomBytes(12).toString("hex");
+  const derived = crypto.scryptSync(plain, salt, 32).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+function verifyUserPassword(plain: string, stored: string): boolean {
+  const parts = stored.split(":");
+  if (parts.length !== 2) return false;
+  const [salt, expectedHex] = parts;
+  const actualHex = crypto.scryptSync(plain, salt, 32).toString("hex");
+  const a = Buffer.from(actualHex, "hex");
+  const b = Buffer.from(expectedHex, "hex");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 const demoLoginSchema = z.object({
   role: z.enum(["MAHASISWA", "PETUGAS"]),
@@ -101,37 +120,79 @@ authRouter.patch(
 
 /**
  * POST /api/auth/register
- * Registrasi akun civitas kampus baru (Nama, NPM/NIM, Email Kampus, Jenis Kelamin, Fakultas, WA, Sandi).
+ * Registrasi akun civitas kampus baru — tersimpan persisten di PostgreSQL (password_hash scrypt).
  */
 authRouter.post(
   "/register",
   asyncHandler(async (req, res) => {
     const parsed = registerSchema.parse(req.body);
-    const user = getMemoryStore().registerLocalUser(parsed);
 
-    // Bila PostgreSQL aktif, sinkronkan profil pengguna baru ke tabel users
     if (await isPostgresActive()) {
-      const synced = await upsertAuthenticatedUser({
-        uid: user.uid,
-        emailKampus: user.emailKampus,
-        nama: user.nama,
-        npmNim: user.npmNim,
-        jenisKelamin: user.jenisKelamin,
-        noWa: user.noWa,
-        fakultas: user.fakultas,
-        role: user.role,
-      });
-      const { token, expiresAt } = signDemoToken(synced);
+      const db = getDb()!;
+      const normalizedEmail = parsed.emailKampus.trim().toLowerCase();
+      const normalizedNpm = parsed.npmNim.trim();
+
+      const existing = await db
+        .select({
+          id: schema.users.id,
+          emailKampus: schema.users.emailKampus,
+          npmNim: schema.users.npmNim,
+        })
+        .from(schema.users)
+        .where(
+          or(
+            ilike(schema.users.emailKampus, normalizedEmail),
+            eq(schema.users.npmNim, normalizedNpm),
+          ),
+        )
+        .limit(1);
+
+      if (existing.length > 0) {
+        if (existing[0].emailKampus.toLowerCase() === normalizedEmail) {
+          throw new AppError(
+            409,
+            "EMAIL_ALREADY_REGISTERED",
+            "Email kampus ini sudah terdaftar. Silakan masuk menggunakan akun Anda.",
+          );
+        }
+        throw new AppError(
+          409,
+          "NPM_ALREADY_REGISTERED",
+          "NPM/NIM ini sudah terdaftar pada akun FindIt lain.",
+        );
+      }
+
+      const uid = `civitas-${crypto.randomBytes(6).toString("hex")}`;
+      const passwordHash = hashUserPassword(parsed.password);
+
+      const [created] = await db
+        .insert(schema.users)
+        .values({
+          uid,
+          nama: parsed.nama.trim(),
+          npmNim: normalizedNpm,
+          emailKampus: normalizedEmail,
+          jenisKelamin: parsed.jenisKelamin,
+          noWa: parsed.noWa.trim(),
+          fakultas: parsed.fakultas.trim(),
+          role: "MAHASISWA",
+          passwordHash,
+        })
+        .returning();
+
+      const user = serializeUserRow(created);
+      const { token, expiresAt } = signSessionToken(user);
       const response: AuthSessionResponse = {
         token,
         provider: "demo",
-        user: synced,
+        user,
         expiresAt,
       };
       return res.status(201).json(response);
     }
 
-    const { token, expiresAt } = signDemoToken(user);
+    const user = getMemoryStore().registerLocalUser(parsed);
+    const { token, expiresAt } = signSessionToken(user);
     const response: AuthSessionResponse = {
       token,
       provider: "demo",
@@ -144,44 +205,72 @@ authRouter.post(
 
 /**
  * POST /api/auth/login
- * Masuk menggunakan Email Kampus atau NPM + Kata Sandi.
+ * Masuk menggunakan Email Kampus atau NPM + Kata Sandi (stateless di Vercel + Supabase PostgreSQL).
  */
 authRouter.post(
   "/login",
   asyncHandler(async (req, res) => {
     const parsed = localLoginSchema.parse(req.body);
+
+    if (await isPostgresActive()) {
+      const db = getDb()!;
+      const trimmed = parsed.identifier.trim();
+      const [row] = await db
+        .select()
+        .from(schema.users)
+        .where(
+          or(
+            ilike(schema.users.emailKampus, trimmed),
+            eq(schema.users.npmNim, trimmed),
+          ),
+        )
+        .limit(1);
+
+      if (!row || !row.passwordHash) {
+        throw new AppError(
+          401,
+          "INVALID_CREDENTIALS",
+          "Email kampus/NPM atau kata sandi tidak sesuai.",
+        );
+      }
+
+      if (!verifyUserPassword(parsed.password, row.passwordHash)) {
+        throw new AppError(
+          401,
+          "INVALID_CREDENTIALS",
+          "Email kampus/NPM atau kata sandi tidak sesuai.",
+        );
+      }
+
+      const user = serializeUserRow(row);
+      const { token, expiresAt } = signSessionToken(user);
+      const response: AuthSessionResponse = {
+        token,
+        provider: "demo",
+        user,
+        expiresAt,
+      };
+      return res.json(response);
+    }
+
     const user = getMemoryStore().authenticateLocalUser(
       parsed.identifier,
       parsed.password,
     );
-
-    const resolvedUser = (await isPostgresActive())
-      ? await upsertAuthenticatedUser({
-          uid: user.uid,
-          emailKampus: user.emailKampus,
-          nama: user.nama,
-          npmNim: user.npmNim,
-          jenisKelamin: user.jenisKelamin,
-          noWa: user.noWa,
-          fakultas: user.fakultas,
-          role: user.role,
-        })
-      : user;
-
-    const { token, expiresAt } = signDemoToken(resolvedUser);
+    const { token, expiresAt } = signSessionToken(user);
     const response: AuthSessionResponse = {
       token,
       provider: "demo",
-      user: resolvedUser,
+      user,
       expiresAt,
     };
-    res.json(response);
+    return res.json(response);
   }),
 );
 
 /**
  * POST /api/auth/demo-login
- * Mode masuk cepat untuk pengujian lokal (terkontrol via ENABLE_DEMO_AUTH).
+ * Mode masuk cepat untuk pengujian lokal/demo (terkontrol via ENABLE_DEMO_AUTH).
  */
 authRouter.post(
   "/demo-login",

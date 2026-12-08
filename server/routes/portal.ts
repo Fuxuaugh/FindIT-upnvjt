@@ -2,10 +2,10 @@ import crypto from "node:crypto";
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
-import { hashSecretAnswer, verifySecretAnswer } from "../../db/crypto";
-import { getDb, isPostgresActive, resolveDbMode, schema } from "../../db/index";
-import { computeSuggestedMatches } from "../../db/matching";
-import { getMemoryStore } from "../../db/memory-store";
+import { hashSecretAnswer, verifySecretAnswer } from "../../db/crypto.js";
+import { getDb, isPostgresActive, resolveDbMode, schema } from "../../db/index.js";
+import { computeSuggestedMatches } from "../../db/matching.js";
+import { getMemoryStore } from "../../db/memory-store.js";
 import {
   ITEM_CATEGORIES,
   ITEM_STATUSES,
@@ -30,14 +30,14 @@ import {
   type ResolveClaimResponse,
   type UserRole,
   type UserSummary,
-} from "../../shared/types";
+} from "../../shared/types.js";
 import {
   attachOptionalAuth,
   isDemoAuthEnabled,
   isSupabaseAuthConfigured,
   requireAuth,
-} from "../middleware/auth";
-import { AppError, asyncHandler } from "../middleware/error";
+} from "../middleware/auth.js";
+import { AppError, asyncHandler } from "../middleware/error.js";
 
 // ============================================================================
 // Validasi Input Zod

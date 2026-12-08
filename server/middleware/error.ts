@@ -1,7 +1,7 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { ZodError } from "zod";
-import { MemoryStoreError } from "../../db/memory-store";
-import type { ApiErrorResponse } from "../../shared/types";
+import { MemoryStoreError } from "../../db/memory-store.js";
+import type { ApiErrorResponse } from "../../shared/types.js";
 
 export class AppError extends Error {
   constructor(
