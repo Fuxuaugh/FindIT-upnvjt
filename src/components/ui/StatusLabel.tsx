@@ -4,10 +4,7 @@ export type CanonicalStatus =
   | "TEMUAN"
   | "HILANG"
   | "VERIFIKASI"
-  | "DIKEMBALIKAN"
-  | "COMMIT"
-  | "ACTIVE"
-  | "ABORTED";
+  | "DIKEMBALIKAN";
 
 export type ExtendedStatus =
   | CanonicalStatus
@@ -17,12 +14,7 @@ export type ExtendedStatus =
   | "RETURNED"
   | "PENDING"
   | "APPROVED"
-  | "REJECTED"
-  | "BEGIN"
-  | "UPDATE"
-  | "ABORT"
-  | "CHECKPOINT"
-  | "CLR";
+  | "REJECTED";
 
 type StatusTone = "returned" | "pending" | "lost" | "info" | "neutral";
 
@@ -33,28 +25,18 @@ interface StatusDescriptor {
 }
 
 const STATUS_MAP: Record<ExtendedStatus, StatusDescriptor> = {
-  // Status utama FindIt & WAL
-  TEMUAN: { label: "TEMUAN", tone: "returned", marker: "solid" },
-  HILANG: { label: "HILANG", tone: "lost", marker: "diamond" },
-  VERIFIKASI: { label: "VERIFIKASI", tone: "pending", marker: "ring" },
-  DIKEMBALIKAN: { label: "DIKEMBALIKAN", tone: "returned", marker: "solid" },
-  COMMIT: { label: "COMMIT", tone: "returned", marker: "solid" },
-  ACTIVE: { label: "ACTIVE", tone: "pending", marker: "ring" },
-  ABORTED: { label: "ABORTED", tone: "lost", marker: "bar" },
+  TEMUAN: { label: "Temuan", tone: "returned", marker: "solid" },
+  HILANG: { label: "Hilang", tone: "lost", marker: "solid" },
+  VERIFIKASI: { label: "Verifikasi", tone: "pending", marker: "solid" },
+  DIKEMBALIKAN: { label: "Dikembalikan", tone: "returned", marker: "solid" },
 
-  // Alias entitas OLTP & WAL dari shared/types.ts
-  OPEN: { label: "TERBUKA", tone: "info", marker: "ring" },
-  MATCHED: { label: "COCOK", tone: "pending", marker: "solid" },
-  CLAIMED: { label: "VERIFIKASI", tone: "pending", marker: "ring" },
-  RETURNED: { label: "DIKEMBALIKAN", tone: "returned", marker: "solid" },
-  PENDING: { label: "VERIFIKASI", tone: "pending", marker: "ring" },
-  APPROVED: { label: "DISETUJUI", tone: "returned", marker: "solid" },
-  REJECTED: { label: "DITOLAK", tone: "lost", marker: "bar" },
-  BEGIN: { label: "BEGIN", tone: "info", marker: "ring" },
-  UPDATE: { label: "UPDATE", tone: "pending", marker: "diamond" },
-  ABORT: { label: "ABORTED", tone: "lost", marker: "bar" },
-  CHECKPOINT: { label: "CHECKPOINT", tone: "info", marker: "solid" },
-  CLR: { label: "CLR", tone: "neutral", marker: "diamond" },
+  OPEN: { label: "Aktif", tone: "info", marker: "solid" },
+  MATCHED: { label: "Ada Kecocokan", tone: "pending", marker: "solid" },
+  CLAIMED: { label: "Verifikasi Klaim", tone: "pending", marker: "ring" },
+  RETURNED: { label: "Dikembalikan", tone: "returned", marker: "solid" },
+  PENDING: { label: "Menunggu Verifikasi", tone: "pending", marker: "solid" },
+  APPROVED: { label: "Disetujui", tone: "returned", marker: "solid" },
+  REJECTED: { label: "Ditolak", tone: "lost", marker: "bar" },
 };
 
 const TONE_INLINE_LIGHT: Record<StatusTone, string> = {
@@ -86,16 +68,9 @@ const TONE_FRAMED: Record<StatusTone, string> = {
 
 export interface StatusLabelProps extends HTMLAttributes<HTMLSpanElement> {
   status: ExtendedStatus;
-  /** Teks khusus bila ingin mengganti label baku */
   label?: string;
-  /**
-   * "inline" (default): disiplin tipografi zero-pill untuk kartu & header.
-   * "framed": bingkai hairline tipis 4px untuk tabel WAL/audit padat.
-   */
   appearance?: "inline" | "framed";
-  /** Aktifkan bila dirender di atas permukaan gelap `--bg-ink-slab` */
   onInk?: boolean;
-  /** Tampilkan penanda geometris statis untuk membantu keterbacaan buta warna */
   showMarker?: boolean;
 }
 
@@ -132,10 +107,6 @@ function StatusMarker({ marker }: { marker: StatusDescriptor["marker"] }) {
   );
 }
 
-/**
- * Indikator status semantik FindIt dengan teks eksplisit dan penanda bentuk
- * geometris statis (ramah buta warna, zero-pill, tanpa animasi berkedip).
- */
 export function StatusLabel({
   status,
   label,
@@ -155,7 +126,7 @@ export function StatusLabel({
 
   const toneClass =
     appearance === "framed"
-      ? `${TONE_FRAMED[descriptor.tone]} border rounded-[4px] px-1.5 py-0.5`
+      ? `${TONE_FRAMED[descriptor.tone]} border rounded-[6px] px-2.5 py-1`
       : onInk
         ? TONE_INLINE_ON_INK[descriptor.tone]
         : TONE_INLINE_LIGHT[descriptor.tone];
@@ -164,7 +135,7 @@ export function StatusLabel({
     <span
       data-status={status}
       className={[
-        "inline-flex items-center gap-1.5 font-mono-data text-[11px] font-semibold leading-none tracking-[0.06em] uppercase whitespace-nowrap",
+        "inline-flex items-center gap-1.5 font-body text-[11.5px] font-semibold leading-none whitespace-nowrap",
         toneClass,
         className,
       ]

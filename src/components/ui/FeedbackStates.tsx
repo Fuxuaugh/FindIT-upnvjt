@@ -476,10 +476,7 @@ function ToastCard({
       />
 
       <div className="min-w-0 flex-1">
-        <p className="font-mono-data text-[10px] font-semibold tracking-[0.08em] uppercase text-[var(--text-muted)]">
-          {meta.label}
-        </p>
-        <p className="mt-0.5 text-[13.5px] font-semibold text-[var(--text-primary)]">
+        <p className="text-[13.5px] font-semibold text-[var(--text-primary)]">
           {item.title}
         </p>
         {item.description && (

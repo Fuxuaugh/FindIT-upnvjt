@@ -1,12 +1,12 @@
 import type {
+  AuditOpType,
   ClaimStatus,
   ItemAttributes,
   ItemCategory,
   ItemStatus,
   ItemType,
-  UrgencyLevel,
+  UserGender,
   UserRole,
-  WalOpType,
 } from "../shared/types";
 import { hashSecretAnswer } from "./crypto";
 
@@ -15,6 +15,7 @@ export interface SeedUserInput {
   nama: string;
   npmNim: string;
   emailKampus: string;
+  jenisKelamin: UserGender;
   noWa: string;
   fakultas: string;
   role: UserRole;
@@ -28,7 +29,7 @@ export interface SeedLocationInput {
 
 export interface SeedCategoryInput {
   namaKategori: ItemCategory;
-  tingkatUrgensi: UrgencyLevel;
+  tingkatUrgensi: "TINGGI" | "SEDANG" | "RENDAH";
 }
 
 export interface SeedItemInput {
@@ -62,7 +63,7 @@ export interface SeedClaimInput {
 export interface SeedLogInput {
   lsn: number;
   txId: string;
-  opType: WalOpType;
+  opType: AuditOpType;
   itemKey: string | null;
   actorUid: string | null;
   statusSebelum: string | null;
@@ -136,11 +137,12 @@ export const SEED_CATEGORIES: SeedCategoryInput[] = [
 export const SEED_USERS: SeedUserInput[] = [
   {
     uid: DEMO_USERS.MAHASISWA_UID,
-    nama: "Dimas Pratama Putra",
+    nama: "Nadia Kusuma Putri",
     npmNim: "23081010042",
-    emailKampus: "dimas.pratama@student.upnjatim.ac.id",
-    noWa: "081234567801",
-    fakultas: "Fakultas Ilmu Komputer",
+    emailKampus: "23081010042@student.upnjatim.ac.id",
+    jenisKelamin: "PEREMPUAN",
+    noWa: "+62 812-3490-8812",
+    fakultas: "Fakultas Ilmu Komputer (FIK)",
     role: "MAHASISWA",
   },
   {
@@ -148,17 +150,19 @@ export const SEED_USERS: SeedUserInput[] = [
     nama: "Budi Santoso, S.Kom.",
     npmNim: "198704152015041002",
     emailKampus: "budi.santoso@upnjatim.ac.id",
-    noWa: "081234567800",
+    jenisKelamin: "LAKI_LAKI",
+    noWa: "+62 896-4630-7518",
     fakultas: "Biro Kemahasiswaan & Keamanan Kampus",
     role: "PETUGAS",
   },
   {
     uid: "seed-mhs-nadia",
-    nama: "Nadia Kusuma Wardani",
+    nama: "Dimas Pratama Putra",
     npmNim: "23081010089",
-    emailKampus: "nadia.wardani@student.upnjatim.ac.id",
-    noWa: "081234567802",
-    fakultas: "Fakultas Ilmu Komputer",
+    emailKampus: "dimas.pratama@student.upnjatim.ac.id",
+    jenisKelamin: "LAKI_LAKI",
+    noWa: "+62 812-3456-7802",
+    fakultas: "Fakultas Ilmu Komputer (FIK)",
     role: "MAHASISWA",
   },
   {
@@ -166,8 +170,9 @@ export const SEED_USERS: SeedUserInput[] = [
     nama: "Raka Mahendra Wijaya",
     npmNim: "22032010114",
     emailKampus: "raka.wijaya@student.upnjatim.ac.id",
-    noWa: "081234567803",
-    fakultas: "Fakultas Teknik",
+    jenisKelamin: "LAKI_LAKI",
+    noWa: "+62 812-3456-7803",
+    fakultas: "Fakultas Teknik (FT)",
     role: "MAHASISWA",
   },
   {
@@ -175,8 +180,9 @@ export const SEED_USERS: SeedUserInput[] = [
     nama: "Siti Aisyah Rahmawati",
     npmNim: "23012010055",
     emailKampus: "aisyah.rahmawati@student.upnjatim.ac.id",
-    noWa: "081234567804",
-    fakultas: "Fakultas Ekonomi & Bisnis",
+    jenisKelamin: "PEREMPUAN",
+    noWa: "+62 812-3456-7804",
+    fakultas: "Fakultas Ekonomi & Bisnis (FEB)",
     role: "MAHASISWA",
   },
   {
@@ -184,8 +190,9 @@ export const SEED_USERS: SeedUserInput[] = [
     nama: "Fajar Nugroho",
     npmNim: "22041010073",
     emailKampus: "fajar.nugroho@student.upnjatim.ac.id",
-    noWa: "081234567805",
-    fakultas: "Fakultas Ilmu Sosial & Politik",
+    jenisKelamin: "LAKI_LAKI",
+    noWa: "+62 812-3456-7805",
+    fakultas: "Fakultas Ilmu Sosial & Politik (FISIP)",
     role: "MAHASISWA",
   },
   {
@@ -193,65 +200,22 @@ export const SEED_USERS: SeedUserInput[] = [
     nama: "Putri Wulandari",
     npmNim: "24081010019",
     emailKampus: "putri.wulandari@student.upnjatim.ac.id",
-    noWa: "081234567806",
-    fakultas: "Fakultas Ilmu Komputer",
+    jenisKelamin: "PEREMPUAN",
+    noWa: "+62 812-3456-7806",
+    fakultas: "Fakultas Ilmu Komputer (FIK)",
     role: "MAHASISWA",
   },
   {
-    uid: "seed-admin-if221114",
-    nama: "Koordinator Lab IF221114",
+    uid: "seed-admin-findit",
+    nama: "Admin Layanan FindIt UPNVJT",
     npmNim: "198105102006042001",
-    emailKampus: "lab.basdatlan@upnjatim.ac.id",
-    noWa: "081234567899",
-    fakultas: "Fakultas Ilmu Komputer",
+    emailKampus: "findit@student.upnjatim.ac.id",
+    jenisKelamin: "LAKI_LAKI",
+    noWa: "+62 896-4630-7518",
+    fakultas: "Fakultas Ilmu Komputer (FIK)",
     role: "ADMIN",
   },
 ];
-
-const INDONESIAN_MONTHS = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-] as const;
-
-export function buildDimWaktuFromDate(d: Date) {
-  const year = d.getUTCFullYear();
-  const month = d.getUTCMonth() + 1;
-  const day = d.getUTCDate();
-  const dateKey = year * 10000 + month * 100 + day;
-  const tanggal = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  const kuartal = `Q${Math.ceil(month / 3)}`;
-  const namaBulan = INDONESIAN_MONTHS[month - 1];
-
-  // Semester Akademik UPNVJT: Ganjil (Agustus–Januari), Genap (Februari–Juli)
-  let semesterAkademik: string;
-  if (month >= 8) {
-    semesterAkademik = `Ganjil ${year}/${year + 1}`;
-  } else if (month === 1) {
-    semesterAkademik = `Ganjil ${year - 1}/${year}`;
-  } else {
-    semesterAkademik = `Genap ${year - 1}/${year}`;
-  }
-
-  return {
-    dateKey,
-    tanggal,
-    bulan: month,
-    namaBulan,
-    kuartal,
-    tahun: year,
-    semesterAkademik,
-  };
-}
 
 // PRNG deterministik Mulberry32 agar dataset ~160 baris konsisten lintas restart & seed
 function createRng(seed: number) {
@@ -379,18 +343,18 @@ const TEMPLATES: ItemTemplate[] = [
   {
     kategori: "Buku/ATK",
     namaList: [
-      "Buku Catatan Ring Basis Data Lanjut",
+      "Buku Catatan Kuliah & Ringkasan Materi",
       "Kalkulator Ilmiah Casio fx-991EX",
-      "Buku Teks Database System Concepts Silberschatz",
+      "Buku Referensi Algoritma & Pemrograman",
       "Tempat Pensil Kain Berisi Penggaris & Stabilo",
     ],
     deskripsiPrefix: "Perlengkapan kuliah dan literatur akademik tertinggal di meja baca atau ruang kelas.",
     pertanyaan: "Apa catatan tulisan tangan atau nama yang tertera pada halaman pertama/tutup belakang?",
-    jawabanList: ["catatan bab 4 wal", "nama di balik tutup", "pembatas buku hijau", "stabilo kuning halaman 12"],
+    jawabanList: ["catatan pertemuan 4", "nama di balik tutup", "pembatas buku hijau", "stabilo kuning halaman 12"],
     buildAttrs: (idx, warna) => ({
-      penerbitAtauMerk: ["Bantex", "Casio", "McGraw-Hill", "Joyko"][idx % 4],
+      penerbitAtauMerk: ["Bantex", "Casio", "Informatika Press", "Joyko"][idx % 4],
       warnaSampul: warna,
-      mataKuliah: ["IF221114 Basdatlan", "Kalkulus", "Struktur Data", "Sistem Operasi"][idx % 4],
+      mataKuliah: ["Rekayasa Perangkat Lunak", "Kalkulus", "Struktur Data", "Sistem Operasi"][idx % 4],
     }),
   },
 ];
@@ -439,7 +403,7 @@ export function buildSeedDataset(): GeneratedSeedDataset {
       namaBarang: "Charger Laptop Lenovo ThinkPad 65W USB-C",
       kategori: "Elektronik",
       deskripsiPublik:
-        "Ditemukan tertinggal di stopkontak baris tengah Lab Pemrograman 204 Gedung FIK seusai sesi praktikum Basis Data Lanjut.",
+        "Ditemukan tertinggal di stopkontak baris tengah Lab Pemrograman 204 Gedung FIK seusai sesi praktikum pagi.",
       pertanyaanVerifikasi:
         "Apa warna pengikat kabel (velcro) dan kode label kecil yang menempel pada adaptor?",
       jawabanPlain: "velcro hitam label if23",
@@ -693,7 +657,7 @@ export function buildSeedDataset(): GeneratedSeedDataset {
   ];
 
   // Generate 148 historical items across 3 academic semesters (Aug 2025 – Nov 2026)
-  // Total = 160 items so EXPLAIN Seq Scan vs Index Scan & OLAP ROLLUP/CUBE are rich!
+  // Total = 160 items across 9 campus buildings for realistic search & archive testing
   const startHistorical = new Date("2025-08-18T02:00:00.000Z").getTime();
   const endHistorical = baseNow - 4 * dayMs;
   const spanHistorical = endHistorical - startHistorical;
@@ -821,16 +785,15 @@ export function buildSeedDataset(): GeneratedSeedDataset {
   let txCounter = 101;
   const nextTx = (prefix: string) => `TX-${prefix}-${String(txCounter++).padStart(4, "0")}`;
 
-  // Record WAL logs for selected recent historical items + all featured items + periodic checkpoints & an aborted tx
-  const walTrackedStartIdx = Math.max(0, items.length - 28);
+  // Catat riwayat audit untuk 28 barang terbaru + semua barang unggulan
+  const auditTrackedStartIdx = Math.max(0, items.length - 28);
 
   items.forEach((item, index) => {
     const plain = featuredPlainMap.get(item.key) ?? histPlainMap.get(item.key) ?? "verifikasi";
     const claimantUid =
       studentUids.find((u) => u !== item.reporterUid) ?? DEMO_USERS.MAHASISWA_UID;
 
-    // Emit WAL entries for the most recent 28 items so Bab 4 Audit Log is crisp, fast & chronological (~110 WAL rows)
-    const shouldLog = index >= walTrackedStartIdx;
+    const shouldLog = index >= auditTrackedStartIdx;
 
     if (shouldLog) {
       const txId = nextTx("RPT");
@@ -842,7 +805,7 @@ export function buildSeedDataset(): GeneratedSeedDataset {
         actorUid: item.reporterUid,
         statusSebelum: null,
         statusSesudah: null,
-        catatan: `Memulai transaksi laporan ${item.tipe} (${item.kodeGedung})`,
+        catatan: `Memulai pencatatan laporan ${item.tipe} (${item.kodeGedung})`,
         createdAt: item.createdAt,
       });
       logs.push({
@@ -853,7 +816,7 @@ export function buildSeedDataset(): GeneratedSeedDataset {
         actorUid: item.reporterUid,
         statusSebelum: null,
         statusSesudah: "OPEN",
-        catatan: `INSERT items: "${item.namaBarang}" [${item.kategori}]`,
+        catatan: `Laporan barang diterbitkan: "${item.namaBarang}" [${item.kategori}]`,
         createdAt: new Date(item.createdAt.getTime() + 120),
       });
       logs.push({
@@ -864,28 +827,28 @@ export function buildSeedDataset(): GeneratedSeedDataset {
         actorUid: item.reporterUid,
         statusSebelum: "OPEN",
         statusSesudah: "OPEN",
-        catatan: `Transaksi laporan barang berhasil di-commit ke storage`,
+        catatan: `Laporan barang aktif di katalog kampus`,
         createdAt: new Date(item.createdAt.getTime() + 260),
       });
     }
 
-    // Periodic CHECKPOINT entry in WAL
-    if (shouldLog && index === walTrackedStartIdx + 10) {
+    // Periodic audit sync entry
+    if (shouldLog && index === auditTrackedStartIdx + 10) {
       logs.push({
         lsn: lsn++,
-        txId: "SYS-CKPT-01",
+        txId: "SYS-SYNC-01",
         opType: "CHECKPOINT",
         itemKey: null,
         actorUid: DEMO_USERS.PETUGAS_UID,
         statusSebelum: null,
         statusSesudah: null,
-        catatan: "Fuzzy Checkpoint PostgreSQL — flush dirty pages buffer ke disk",
+        catatan: "Sinkronisasi berkala arsip laporan layanan kampus",
         createdAt: new Date(item.createdAt.getTime() + 45 * 60 * 1000),
       });
     }
 
-    // Demonstrate one ABORT + CLR rollback record in WAL history for Bab 4
-    if (shouldLog && index === walTrackedStartIdx + 16) {
+    // Record one cancelled duplicate claim audit entry
+    if (shouldLog && index === auditTrackedStartIdx + 16) {
       const abortTx = nextTx("CLM");
       const abortTime = new Date(item.createdAt.getTime() + 2 * hourMs);
       logs.push({
@@ -896,7 +859,7 @@ export function buildSeedDataset(): GeneratedSeedDataset {
         actorUid: claimantUid,
         statusSebelum: "OPEN",
         statusSesudah: "OPEN",
-        catatan: "Pengajuan klaim duplikat terdeteksi pada verifikasi awal",
+        catatan: "Pengajuan klaim ganda terdeteksi pada pemeriksaan awal",
         createdAt: abortTime,
       });
       logs.push({
@@ -907,7 +870,7 @@ export function buildSeedDataset(): GeneratedSeedDataset {
         actorUid: claimantUid,
         statusSebelum: "CLAIMED",
         statusSesudah: "OPEN",
-        catatan: "Compensation Log Record (CLR): mengembalikan status barang ke OPEN",
+        catatan: "Pemulihan otomatis status barang kembali ke Terbuka (OPEN)",
         createdAt: new Date(abortTime.getTime() + 300),
       });
       logs.push({
@@ -918,7 +881,7 @@ export function buildSeedDataset(): GeneratedSeedDataset {
         actorUid: claimantUid,
         statusSebelum: "OPEN",
         statusSesudah: "OPEN",
-        catatan: "Transaksi klaim dibatalkan secara atomik (ROLLBACK)",
+        catatan: "Pengajuan klaim dibatalkan otomatis",
         createdAt: new Date(abortTime.getTime() + 500),
       });
     }
@@ -1047,7 +1010,7 @@ export function buildSeedDataset(): GeneratedSeedDataset {
           actorUid: claimantUid,
           statusSebelum: "OPEN",
           statusSesudah: "CLAIMED",
-          catatan: "INSERT claims + UPDATE items.status = CLAIMED",
+          catatan: "Pengajuan klaim diterima; status barang berubah ke Diverifikasi",
           createdAt: new Date(claimCreatedAt.getTime() + 160),
         });
         logs.push({
@@ -1070,7 +1033,7 @@ export function buildSeedDataset(): GeneratedSeedDataset {
         claimantUid: "seed-mhs-raka",
         buktiKepemilikan: "Mengira dompet warna coklat tersebut tertinggal kemarin sore.",
         jawabanVerifikasiUser: "0114 bank bri",
-        catatanPetugas: "Ditolak otomatis setelah pemeriksaan: jawaban verifikasi rahasia tidak cocok.",
+        catatanPetugas: "Ditolak setelah pemeriksaan: jawaban verifikasi rahasia tidak cocok.",
         statusKlaim: "REJECTED",
         createdAt: rejAt,
         resolvedAt: new Date(rejAt.getTime() + hourMs),
@@ -1078,16 +1041,16 @@ export function buildSeedDataset(): GeneratedSeedDataset {
     }
   });
 
-  // Final checkpoint near the head of WAL
+  // Final periodic audit sync entry
   logs.push({
     lsn: lsn++,
-    txId: "SYS-CKPT-02",
+    txId: "SYS-SYNC-02",
     opType: "CHECKPOINT",
     itemKey: null,
     actorUid: DEMO_USERS.PETUGAS_UID,
     statusSebelum: null,
     statusSesudah: null,
-    catatan: "Checkpoint berkala PostgreSQL — sinkronisasi WAL LSN & statistik ANALYZE",
+    catatan: "Sinkronisasi berkala riwayat audit dan indeks pencarian katalog",
     createdAt: new Date(baseNow - 30 * 60 * 1000),
   });
 

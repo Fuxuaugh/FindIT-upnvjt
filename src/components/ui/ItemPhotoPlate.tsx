@@ -12,6 +12,8 @@ export interface ItemPhotoPlateProps {
   onInk?: boolean;
   /** Prioritas pemuatan gambar (untuk foto utama di first viewport) */
   priority?: boolean;
+  /** Mode ringkas untuk thumbnail kecil (<= 140px): tampilkan ikon saja tanpa teks */
+  compact?: boolean;
   /** Slot opsional di sudut kanan atas (mis. penanda arsip) */
   overlaySlot?: ReactNode;
   className?: string;
@@ -172,6 +174,7 @@ export function ItemPhotoPlate({
   framed = true,
   onInk = false,
   priority = false,
+  compact = false,
   overlaySlot,
   className = "",
 }: ItemPhotoPlateProps) {
@@ -226,64 +229,61 @@ export function ItemPhotoPlate({
             src={normalizedSrc as string}
             alt={alt}
             loading={priority ? "eager" : "lazy"}
-            decoding="async"
+            decoding={priority ? "sync" : "async"}
             onLoad={() => setLoadedSrc(normalizedSrc)}
             onError={() => setFailedSrc(normalizedSrc)}
-            className={[
-              "relative z-[1] h-full w-full object-cover transition-opacity duration-200 ease-out",
-              loaded || priority ? "opacity-100" : "opacity-0",
-            ].join(" ")}
+            className="relative z-[1] h-full w-full object-cover"
           />
         </>
       ) : (
         <div
           role="img"
-          aria-label={`Ilustrasi arsip: ${alt}`}
+          aria-label={`Arsip tanpa foto: ${alt}`}
           className={[
-            "relative flex h-full w-full flex-col items-center justify-center p-4",
-            onInk ? "bg-surveyor-grid-ink" : "bg-surveyor-grid",
+            "relative flex h-full w-full flex-col items-center justify-center text-center",
+            compact ? "p-2" : "p-4",
+            onInk ? "bg-[var(--bg-ink-card)]" : "bg-[var(--bg-subtle)]",
           ].join(" ")}
         >
-          {/* Tanda registrasi sudut bergaya pelat dokumentasi kampus */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-2.5 left-2.5 h-2.5 w-2.5 border-t border-l border-current opacity-45"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-2.5 right-2.5 h-2.5 w-2.5 border-t border-r border-current opacity-45"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-2.5 left-2.5 h-2.5 w-2.5 border-b border-l border-current opacity-45"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-2.5 right-2.5 h-2.5 w-2.5 border-b border-r border-current opacity-45"
-          />
-
           <div
-            className={
+            className={[
+              compact ? "scale-75" : "",
               onInk
-                ? "text-[var(--brand-accent-bright)]"
-                : "text-[var(--brand-primary)]"
-            }
+                ? "text-[var(--brand-accent-bright)] opacity-80"
+                : "text-[var(--brand-primary)] opacity-75",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
             <CategorySchematicSvg category={category} />
           </div>
 
-          <p
-            className={[
-              "mt-2 font-mono-data text-[11px] font-medium tracking-[0.07em] uppercase",
-              onInk
-                ? "text-[var(--text-on-ink)]"
-                : "text-[var(--text-secondary)]",
-            ].join(" ")}
-          >
-            {[category ?? "ARSIP BARANG", buildingCode, "4:3"]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          {!compact && (
+            <>
+              <p
+                className={[
+                  "mt-2.5 text-[11.5px] font-semibold tracking-[0.02em]",
+                  onInk
+                    ? "text-[var(--text-on-ink)]"
+                    : "text-[var(--text-secondary)]",
+                ].join(" ")}
+              >
+                Arsip Tanpa Foto · {category ?? "Barang Kampus"}
+              </p>
+              {buildingCode && (
+                <p
+                  className={[
+                    "mt-0.5 text-[11px]",
+                    onInk
+                      ? "text-[var(--text-on-ink-muted)]"
+                      : "text-[var(--text-muted)]",
+                  ].join(" ")}
+                >
+                  Zona {buildingCode}
+                </p>
+              )}
+            </>
+          )}
         </div>
       )}
 

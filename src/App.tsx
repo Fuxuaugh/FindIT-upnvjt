@@ -16,7 +16,6 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { Compass } from "lucide-react";
-import { AuthModal } from "./components/auth/AuthModal";
 import { AppShell } from "./components/layout/AppShell";
 import {
   EmptyState,
@@ -31,20 +30,17 @@ import {
   SmoothScrollProvider,
   useSmoothScroll,
 } from "./motion/SmoothScrollProvider";
-import CatalogPage from "./pages/CatalogPage";
-import ClaimsQueuePage from "./pages/ClaimsQueuePage";
-import ReportPage from "./pages/ReportPage";
 import ShowcasePage from "./pages/ShowcasePage";
 
-// Lazy-load 4 modul Lab Basis Data Lanjut agar bundle Beranda & Portal tetap ringan
-const LabBab4Page = lazy(() => import("./pages/labs/LabBab4Page"));
-const LabBab57Page = lazy(() => import("./pages/labs/LabBab57Page"));
-const LabBab13Page = lazy(() => import("./pages/labs/LabBab13Page"));
-const LabBab812Page = lazy(() => import("./pages/labs/LabBab812Page"));
-
-/* ==========================================================================
- * Error Boundary Modular untuk Rute Lazy Lab
- * ========================================================================== */
+// Lazy-load halaman sekunder agar bundle awal Beranda tetap cepat & ringkas
+const CatalogPage = lazy(() => import("./pages/CatalogPage"));
+const ItemDetailPage = lazy(() => import("./pages/ItemDetailPage"));
+const ReportPage = lazy(() => import("./pages/ReportPage"));
+const ClaimsQueuePage = lazy(() => import("./pages/ClaimsQueuePage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const AboutPage = lazy(() => import("./pages/AboutPage"));
 
 interface RouteErrorBoundaryState {
   hasError: boolean;
@@ -60,12 +56,12 @@ class RouteErrorBoundary extends Component<
   static getDerivedStateFromError(error: Error): RouteErrorBoundaryState {
     return {
       hasError: true,
-      message: error.message || "Terjadi kendala saat memuat modul ini.",
+      message: error.message || "Terjadi kendala saat memuat halaman ini.",
     };
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Error sudah ditampilkan aman melalui InlineErrorBanner
+    // Error ditampilkan aman melalui InlineErrorBanner
   }
 
   componentDidUpdate(prevProps: { resetKey: string }): void {
@@ -77,9 +73,9 @@ class RouteErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="py-6">
+        <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10">
           <InlineErrorBanner
-            title="Modul gagal dimuat"
+            title="Halaman gagal dimuat"
             message={this.state.message}
             onRetry={() => this.setState({ hasError: false, message: "" })}
           />
@@ -89,11 +85,6 @@ class RouteErrorBoundary extends Component<
     return this.props.children;
   }
 }
-
-/* ==========================================================================
- * Reset Posisi Scroll Cerdas Saat Berpindah Halaman Utama
- * (Mempertahankan posisi scroll saat membuka/menutup drawer `/katalog/:id`)
- * ========================================================================== */
 
 function ScrollManager() {
   const location = useLocation();
@@ -105,12 +96,7 @@ function ScrollManager() {
     const curr = location.pathname;
     prevPathRef.current = curr;
 
-    const stayInsideCatalog =
-      (prev === "/katalog" && curr.startsWith("/katalog/")) ||
-      (prev.startsWith("/katalog/") && curr === "/katalog") ||
-      (prev.startsWith("/katalog/") && curr.startsWith("/katalog/"));
-
-    if (!stayInsideCatalog && prev !== curr) {
+    if (prev !== curr) {
       scrollTo(0, { immediate: true });
     }
 
@@ -126,11 +112,11 @@ function ScrollManager() {
 function NotFoundPage() {
   const navigate = useNavigate();
   return (
-    <div className="py-10">
+    <div className="mx-auto max-w-[780px] px-4 py-16 sm:px-6">
       <EmptyState
         icon={<Compass className="h-5 w-5" />}
         title="Halaman tidak ditemukan"
-        description="Tautan yang Anda buka tidak terdaftar pada Portal FindIt UPNVJT maupun kurikulum Lab Basis Data IF221114."
+        description="Tautan yang Anda buka tidak tersedia di Portal FindIt UPNVJT."
         actionLabel="Kembali ke Beranda"
         onAction={() => navigate("/")}
         secondaryActionLabel="Buka Katalog Barang"
@@ -140,13 +126,9 @@ function NotFoundPage() {
   );
 }
 
-/* ==========================================================================
- * Shell Router Terintegrasi
- * ========================================================================== */
-
 function AppRoutesShell() {
   const location = useLocation();
-  const { user, dbMode, openAuthModal, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [pendingClaimsCount, setPendingClaimsCount] = useState<
     number | undefined
   >(undefined);
@@ -164,8 +146,8 @@ function AppRoutesShell() {
     };
   }, [location.pathname]);
 
-  const labFallback = (
-    <div className="space-y-4 py-2">
+  const pageFallback = (
+    <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10">
       <SkeletonCardGrid count={4} />
     </div>
   );
@@ -175,30 +157,26 @@ function AppRoutesShell() {
       <ScrollManager />
       <AppShell
         user={user}
-        dbMode={dbMode}
         pendingClaimsCount={pendingClaimsCount}
-        onOpenAuth={() => openAuthModal(user ? "profile" : "login")}
         onLogout={() => void logout()}
       >
         <RouteErrorBoundary resetKey={location.pathname}>
-          <Suspense fallback={labFallback}>
+          <Suspense fallback={pageFallback}>
             <Routes>
               <Route path="/" element={<ShowcasePage />} />
               <Route path="/katalog" element={<CatalogPage />} />
-              <Route path="/katalog/:id" element={<CatalogPage />} />
+              <Route path="/katalog/:id" element={<ItemDetailPage />} />
               <Route path="/lapor" element={<ReportPage />} />
               <Route path="/klaim" element={<ClaimsQueuePage />} />
-              <Route path="/lab" element={<LabBab4Page />} />
-              <Route path="/lab/bab4" element={<LabBab4Page />} />
-              <Route path="/lab/bab5-7" element={<LabBab57Page />} />
-              <Route path="/lab/bab13" element={<LabBab13Page />} />
-              <Route path="/lab/bab8-12" element={<LabBab812Page />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/profil" element={<ProfilePage />} />
+              <Route path="/tentang" element={<AboutPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </RouteErrorBoundary>
       </AppShell>
-      <AuthModal />
     </>
   );
 }

@@ -1,199 +1,56 @@
-# Milestone Progress — FindIt UPNVJT
+# Milestone Progress — FindIt UPNVJT (v2 Product)
 
-Dokumen pelacakan progres pembangunan **FindIt UPNVJT (Portal Lost & Found Digital & Lab Basis Data Lanjut IF221114)** berdasarkan [implementation_plan.md](./implementation_plan.md) dan [PRODUCT.md](./PRODUCT.md), berjalan di atas **Supabase (PostgreSQL & Auth)** + **Vercel**, dengan standar **Impeccable (comp-first di FigCraft)** serta arsitektur motion **Motion (`motion/react`) + GSAP + Lenis**.
+Dokumen pelacakan progres pembangunan **FindIt UPNVJT (Portal Lost & Found Digital Kampus UPN "Veteran" Jawa Timur)** berdasarkan [PRODUCT.md](./PRODUCT.md) dan [implementation_plan.md](./implementation_plan.md), selaras dengan **10 layar desain FigCraft v2** (`design/findit-v2-product.figcraft` & `design/findit-v2-product.fig`), berjalan di atas **Supabase (PostgreSQL & Auth)** + **Vercel** dengan **Motion (`motion/react`) + GSAP + Lenis**.
 
 > [!NOTE]
-> **Status Proyek Saat Ini:** **Seluruh Pembangunan & Verifikasi Lokal Selesai (`46 / 47` tugas · `98%`) — Siap Deploy ke Supabase & Vercel!**
-> Seluruh M0–M7 serta audit keamanan, E2E 30/30, verifikasi browser nyata Impeccable (`shot`, `detect`, `motion-capture`), `DESIGN.md`, optimasi bundle Vercel (`0` warning `>500 kB`), dan `README.md` tim selesai dan ter-commit bersih. Satu-satunya langkah tersisa (`8.6`) adalah menghubungkan proyek Supabase & Vercel milik Anda.
+> **Status Proyek Saat Ini:** Implementasi produk v2 (10 layar desktop & mobile responsif, tipografi **Poppins + Plus Jakarta Sans**, API operasional + privasi UU PDP, tanpa materi/simulasi kuliah) **telah selesai diverifikasi secara lokal**. Hanya tersisa langkah deploy produksi **4.4** menggunakan kredensial Supabase & Vercel milik pengguna.
 
 ---
 
 ## Ringkasan Progres Milestone
 
-| Kode | Milestone | Fokus Utama | PIC Tim (10 Mhs) | Dependensi | Status | Progres |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **M0** | Kontrak Impeccable, FigCraft Comp, Fondasi & Motion | `PRODUCT.md`, FigCraft comp-first, stack Vercel+Supabase, tema & Motion+GSAP+Lenis | Tim 1–2 + Lead | — | **Selesai** | `7 / 7` |
-| **M1** | Skema Database Supabase, Indeks & Seed Data | Skema OLTP, B-Tree/GIN Index, Star Schema Bab 13, seed data & aset foto | Tim 3–4, 6–7, 8 | M0 | **Selesai** | `5 / 5` |
-| **M2** | Autentikasi Supabase & API Inti Portal OLTP | Supabase Auth + Demo Login, Vercel `/api/*`, CRUD ACID, auto-match & WAL log | Tim 3–4 | M1 | **Selesai** | `5 / 5` |
-| **M3** | Beranda Showcase & Portal Operasional | Beranda (sesuai comp FigCraft, GSAP+Lenis), katalog, detail (`layoutId`), klaim | Tim 1–2, 3–4 | M0, M2 | **Selesai** | `6 / 6` |
-| **M4** | Lab Bab 4 — Recovery WAL & Audit Log | Tabel `item_logs` live & simulator ARIES beranimasi (`motion/react`) | Tim 5 | M2 | **Selesai** | `4 / 4` |
-| **M5** | Lab Bab 5–7 — Index, Optimizer & EXPLAIN | Live `EXPLAIN ANALYZE` (pooler-safe), Query Tree SVG (GSAP), `pg_stats` & Join | Tim 6–7 | M1, M2 | **Selesai** | `5 / 5` |
-| **M6** | Lab Bab 13 — Data Warehouse & OLAP | Sinkronisasi ETL beranimasi, Star Schema SCD2, OLAP (`ROLLUP`/`CUBE`) | Tim 8 | M1, M2 | **Selesai** | `4 / 4` |
-| **M7** | Lab Bab 8–12 — Distribusi, NoSQL & XML | Fragmentasi/Quorum/2PC SVG, Polyglot/Consistent Hashing, Pewarisan & XML | Tim 9–10 | M2 | **Selesai** | `4 / 4` |
-| **M8** | Audit Impeccable, Keamanan & Deploy Vercel | `impeccable shot`/`motion-capture`, audit, polish, `DESIGN.md` & kesiapan Vercel | Tim 1–10 | M3–M7 | **Siap Deploy** | `6 / 7` |
-
-**Total Keseluruhan:** `46 / 47` tugas selesai (`98%` — tersisa `8.6` deploy ke akun Vercel + Supabase Anda)
-
----
-
-## Alur Dependensi & Paralelisasi Tim
-
-Setelah **M0 → M1 → M2** selesai sebagai fondasi bersama, pengembangan **M3 (Beranda Showcase & UI Portal)** serta empat modul lab (**M4, M5, M6, M7**) dapat dikerjakan secara **paralel** oleh masing-masing sub-tim sebelum disatukan, diaudit dengan **Impeccable**, dan di-deploy ke **Vercel** di **M8**.
-
-```mermaid
-flowchart LR
-    M0["M0: Impeccable, FigCraft Comp & Fondasi"] --> M1["M1: Skema Supabase, Index & Seed"]
-    M1 --> M2["M2: Supabase Auth & API OLTP"]
-    M2 --> M3["M3: Beranda Showcase & UI Portal"]
-    M2 --> M4["M4: Lab Bab 4 (WAL/ARIES)"]
-    M2 --> M5["M5: Lab Bab 5-7 (Index/EXPLAIN)"]
-    M2 --> M6["M6: Lab Bab 13 (DW/OLAP)"]
-    M2 --> M7["M7: Lab Bab 8-12 (Extra)"]
-    M3 --> M8["M8: Audit Impeccable & Deploy Vercel"]
-    M4 --> M8
-    M5 --> M8
-    M6 --> M8
-    M7 --> M8
-```
+| Kode | Milestone | Fokus Utama | Status | Progres |
+| :--- | :--- | :--- | :--- | :--- |
+| **M0** | Kontrak Produk, Desain 10 Layar FigCraft v2 & Fondasi | `PRODUCT.md`, 10 layar FigCraft v2 + `.fig`, token tema **Poppins + Plus Jakarta Sans**, Motion/GSAP/Lenis | **Selesai** | `5 / 5` |
+| **M1** | Skema Database Supabase, Indeks & Seed Data | Skema OLTP (`users` + `jenis_kelamin`, `locations`, `items`, `claims`, `item_logs`), B-Tree/GIN index, seed 9 gedung & foto 4:3 | **Selesai** | `4 / 4` |
+| **M2** | Autentikasi, Registrasi, Profil & API Portal OLTP | Register/Login/Profile API, Supabase Auth + Demo Quick-Login, transaksi ACID, auto-match & proteksi kontak UU PDP | **Selesai** | `5 / 5` |
+| **M3** | 10 Layar Frontend Produk (Beranda s.d. Tentang Kami) | Top Nav Rail seragam, Beranda, Katalog 9 Gedung, Detail & Suggested Matches, Modal Klaim, Antrean Klaim, Login, Register, Lapor, Profil, Tentang Kami | **Selesai** | `6 / 6` |
+| **M4** | Verifikasi E2E, Audit Visual & Kesiapan Deploy Vercel | Typecheck, production build, uji API/UI E2E, verifikasi visual browser nyata, kesiapan deploy Vercel + Supabase | **Siap Deploy** | `3 / 4` |
 
 ---
 
 ## Daftar Rinci Milestone
 
-### Milestone 0 (M0) — Kontrak Impeccable, FigCraft Comp, Fondasi Proyek & Motion Engine
-**PIC:** Tim 1–2 (Frontend & Tema) + Lead Backend  
-**Tujuan:** Mengunci kontrak produk & comp visual di FigCraft sebelum menulis kode, menyiapkan struktur Vercel + Supabase + Vite, sistem token tema, serta lapisan terpusat **Motion + GSAP + Lenis**.
+### Milestone 0 (M0) — Kontrak Produk, Desain 10 Layar FigCraft v2 & Fondasi
+- [x] **0.1 Sinkronisasi `PRODUCT.md` & `implementation_plan.md`**: Fokus penuh ke implementasi produk Lost & Found operasional kampus (tanpa materi/lab kuliah).
+- [x] **0.2 Desain 10 Layar Desktop `1440px` di FigCraft v2**: Seluruh 10 layar (Beranda, Katalog & Filter 9 Gedung, Detail & Suggested Matches, Modal Klaim, Antrean Klaim, Masuk, Registrasi, Lapor Hilang/Temuan, Profil Pengguna, Tentang Kami) selesai dan diekspor ke `design/findit-v2-product.figcraft`, `design/findit-v2-product.fig`, serta `design/exports/v2/*.png`.
+- [x] **0.3 Sistem Token Tema Modern (`Poppins + Plus Jakarta Sans`)**: Radius lembut (`12px` kartu, `8px` kontrol, `16px` modal), 3 preset tema (`UPNVJT`, `Netral`, `Gelap`), dan bebas teks eyebrow/header dekoratif yang kaku.
+- [x] **0.4 Toolchain Vercel + Supabase + Vite + Drizzle**: Adapter Express serverless (`api/index.ts`, `vercel.json`), Vite proxy `/api`, TypeScript strict, dan Drizzle ORM.
+- [x] **0.5 Engine Motion & Smooth Scroll Terpusat**: `SmoothScrollProvider` (Lenis + GSAP ScrollTrigger + `prefers-reduced-motion`) dan preset kurva `motion/react`.
 
-- [x] **0.1 Kontrak Produk Impeccable (`PRODUCT.md` & Konfigurasi)**: Selesaikan `PRODUCT.md` (`impeccable init`) dan simpan preferensi `buildPath: "comp"` di `.impeccable/config.json`.
-- [x] **0.2 Comp-First Beranda Showcase di FigCraft & Direction Contract**: Jalankan penentuan arah visual Impeccable (`concept-seed` / kontrak arah + *Motion Thesis*), rancang comp resolusi penuh **Beranda Showcase UPNVJT** (Desktop 1440px, Mobile 390px, dan Spec Sistem Tema/Motion) di **FigCraft** (`design/findit-showcase.figcraft`), ekspor PNG ke `.impeccable/mocks/` dan `design/exports/`.
-- [x] **0.3 Inisialisasi Proyek, Vercel Config & Toolchain**: Setup React 19 + Vite + Tailwind v4, Express adapter untuk **Vercel Serverless Functions** (`api/index.ts` + `vercel.json` SPA rewrites + Vite dev proxy `/api`), TypeScript, Drizzle ORM/Kit, **`motion` (`motion/react`)**, **`gsap` + `@gsap/react`**, dan **`lenis`**, dengan struktur folder modular (`showcase/`, `portal/`, `labs/bab4/`, `labs/bab5-7/`, `labs/bab13/`, `labs/bab8-12/`).
-- [x] **0.4 Koneksi Supabase PostgreSQL & Error Handling**: Konfigurasi `pg.Pool` SSL ramah serverless via `DATABASE_URL` (Supabase Supavisor Pooler) + `DIRECT_URL` (migrasi & seed), template `.env.example`, endpoint `GET /api/health`, serta lapisan *two-layer error handling* agar detail internal DB tidak bocor.
-- [x] **0.5 Sistem Token Tema CSS & Primitif Anti-Slop**: Definisikan token semantik terpusat (kanvas, permukaan utama, lapisan neutral sekunder sidebar/toolbar, aksen UPNVJT `#2D4F38` + `#B3871E`, 3 preset tampilan + `@custom-variant dark`), tipografi 2+1 (`tabular-nums` untuk data/SQL/LSN), 7 state komponen (`default, hover, focus, active, disabled, loading, error`), dan 4 state halaman (*Populated, Empty, Skeleton, Inline Error*).
-- [x] **0.6 Engine Motion & Smooth Scroll Terpusat**: Bangun `SmoothScrollProvider` (**Lenis** tersinkron ke `GSAP ScrollTrigger` via `gsap.ticker`, otomatis nonaktif saat `prefers-reduced-motion: reduce`, dukungan `data-lenis-prevent` pada tabel/drawer/modal), bungkus root dengan `<MotionConfig reducedMotion="user">`, dan siapkan preset kurva (`cubic-bezier(0.16, 1, 0.3, 1)`), helper `gsap.matchMedia()`, serta pola hover anti-flicker (`.card:hover .card-surface`).
-- [x] **0.7 Shell Navigasi Workspace**: Implementasi *Desktop Workspace* (baseline `1440px`, responsif struktural ke mobile dengan sticky `<= 15%` tinggi layar) terdiri atas Sidebar kiri `256px` (grup **Beranda**, **Portal Kampus**, **Lab Basis Data** dengan indikator aktif `layoutId`) dan Top Bar 3 zona (Breadcrumb · Status Akun & Preset Tema · CTA `Lapor Barang`).
+### Milestone 1 (M1) — Skema Database Supabase, Indeks & Seed Data
+- [x] **1.1 Skema OLTP Inti & Indeks Kinerja PostgreSQL**: Tabel `users`, `locations`, `items`, `claims`, `item_logs` lengkap dengan Composite B-Tree & GIN Index.
+- [x] **1.2 Kolom `jenis_kelamin` & Pembersihan Skema Produk**: Kolom `jenis_kelamin` ditambahkan pada `users` (selaras layar Registrasi & Profil) dan seluruh tabel khusus praktikum dibersihkan.
+- [x] **1.3 Dataset 9 Gedung UPNVJT & Seed Idempoten**: 9 lokasi resmi kampus (FIK, GKB, FT, FEB, Perpustakaan, FISIP, Kantin, Parkiran, Masjid) + seed idempoten tanpa teks mata kuliah.
+- [x] **1.4 Aset Foto Dokumenter `4:3`**: 4 foto barang kampus di `public/assets/items/` + fallback arsip tanpa foto.
 
-**Kriteria Selesai (DoD):**
-- `PRODUCT.md`, comp **FigCraft** yang disetujui, dan Direction Contract lengkap sebelum kode UI ditulis.
-- Aplikasi berjalan lokal (Vite + API Express) dan siap di-build untuk Vercel, `/api/health` terhubung ke Supabase PostgreSQL, dan 3 preset tema berfungsi dengan kontras terjaga.
-- Lenis + GSAP ScrollTrigger + Motion aktif tanpa bentrok scroll dan otomatis menghormati `prefers-reduced-motion`.
+### Milestone 2 (M2) — Autentikasi, Registrasi, Profil & API Portal OLTP
+- [x] **2.1 Supabase Auth JWT & Demo Quick-Login**: Middleware verifikasi token, upsert pengguna otomatis, dan mode demo terkontrol via `ENABLE_DEMO_AUTH`.
+- [x] **2.2 Endpoint Registrasi, Login & Profil Lengkap**: `POST /api/auth/register`, `POST /api/auth/login` (email kampus/NPM), dan `jenisKelamin` pada `PATCH /api/auth/profile`.
+- [x] **2.3 API Katalog, Detail Barang & Suggested Matches**: Filter gedung/kategori/tipe/kata kunci + auto-matching skor persentase & jaminan nol kebocoran `jawaban_rahasia_hash`.
+- [x] **2.4 Proteksi Privasi Kontak WhatsApp (UU PDP) & Filter Laporan Saya**: Nomor WhatsApp serah terima pada `GET /api/claims` & `PATCH /api/claims/:id` hanya dibuka server saat `APPROVED`, serta filter `mine=true` pada `GET /api/items`.
+- [x] **2.5 Pembersihan Rute Backend Khusus Kuliah**: Seluruh rute `/api/lab/*` dihapus (`404`).
 
----
+### Milestone 3 (M3) — Implementasi 10 Layar Frontend Produk
+- [x] **3.1 Top Nav Rail Seragam & Footer Institusional (`AppShell`)**: Navigasi seragam (`Beranda · Katalog Barang · Antrean Klaim · Tentang Kami · Masuk/Profil · + Lapor Barang`) tanpa sidebar lab atau tag mata kuliah.
+- [x] **3.2 Beranda (`/` — `ShowcasePage`)**: Headline `Temukan Barang Kampus UPNVJT.`, bilah pencarian + 9 gedung, 4 metrik operasional, peta zona kampus interaktif + pratinjau spesimen 4:3, laporan terbaru, dan 4 langkah pengembalian.
+- [x] **3.3 Katalog (`/katalog`) & Detail + Modal Klaim (`/katalog/:id`)**: Filter 9 gedung, kartu foto 4:3 + fallback tanpa foto, halaman Detail penuh dengan linimasa 4 tahap, Suggested Matches, dan Modal Ajukan Klaim terpusat.
+- [x] **3.4 Antrean Klaim (`/klaim`)**: Baris tinjauan klaim berfoto 4:3 + paginasi, indikator kecocokan hash SHA-256 (`Cocok` / `Tidak Cocok`), tombol Setujui/Tolak atomik, dan panel kontak WhatsApp serah terima saat disetujui.
+- [x] **3.5 Masuk (`/login`), Registrasi (`/register`) & Lapor (`/lapor`)**: Autentikasi kontras tinggi + Google UPNVJT, formulir registrasi 2 kolom lengkap, serta formulir Lapor Temuan/Hilang dengan pratinjau langsung katalog & unggah foto crop 4:3.
+- [x] **3.6 Profil Pengguna (`/profil`) & Tentang Kami (`/tentang`)**: Kartu identitas civitas + edit profil inline + tab `Laporan Saya / Riwayat Klaim Saya / Privasi`, serta halaman Tentang Kami dengan misi kampus, 6 slot tim, dan Pos Koordinasi FIK.
 
-### Milestone 1 (M1) — Skema Database Supabase (OLTP + Index + Star Schema) & Seed Data
-**PIC:** Tim 3–4 (OLTP), Tim 6–7 (Indexing), Tim 8 (Data Warehouse)  
-**Tujuan:** Membangun seluruh tabel relasional, indeks nyata, skema Data Warehouse, dan dataset kampus UPNVJT di Supabase PostgreSQL agar demo optimasi query & OLAP bermakna.
-
-- [x] **1.1 Skema OLTP Inti (Drizzle ORM)**: Definisikan tabel `users` (`uid` Supabase Auth), `locations`, `items` (termasuk `pertanyaan_verifikasi`, `jawaban_rahasia_hash`, `atribut_khusus` `jsonb`), `claims`, dan `item_logs` (`lsn`, `tx_id`, `op_type`, status sebelum/sesudah).
-- [x] **1.2 Indeks PostgreSQL Nyata (Bab 5–7)**: Buat Composite B-Tree Index pada `items(tipe, status, kategori)`, B-Tree pada `items(location_id, waktu_kejadian DESC)`, GIN Index pada `items(atribut_khusus)`, serta index pada `claims(item_id, status_klaim)` dan `item_logs(item_id, lsn)`.
-- [x] **1.3 Skema Bintang Data Warehouse (Bab 13)**: Definisikan tabel `dim_waktu`, `dim_lokasi` (dengan kolom `versi_scd`, `is_current` untuk SCD Type 2), `dim_kategori`, dan `fact_lost_found`.
-- [x] **1.4 Migrasi (`DIRECT_URL`) & Seed Data Kaya UPNVJT**: Siapkan script migrasi + seeding idempoten ke Supabase berisi data gedung kampus UPNVJT (GKB, FIK, FT, FEB, FISIP, Perpustakaan, Kantin Pujasera, Parkiran FT, Masjid Istiqomah), akun contoh, dan ratusan data historis barang/klaim/log lintas semester agar perbandingan *Seq Scan vs Index Scan* serta agregasi OLAP terlihat signifikan.
-- [x] **1.5 Aset Foto Dokumenter Barang (`4:3`)**: Siapkan foto ilustratif barang kampus (KTM/dompet, charger laptop, tumbler, kunci motor, kacamata) dengan rasio `4:3` dan container fallback anti-broken-image.
-
-**Kriteria Selesai (DoD):**
-- Migrasi dan seeding via `DIRECT_URL` berjalan bersih dan idempoten di Supabase PostgreSQL.
-- Verifikasi `pg_indexes` menunjukkan seluruh B-Tree & GIN index aktif, serta statistik `ANALYZE` terisi.
-- Ratusan baris data tersebar realistis di lintas gedung, kategori, status, dan periode semester.
-
----
-
-### Milestone 2 (M2) — Autentikasi Supabase & API Inti Portal OLTP
-**PIC:** Tim 3–4 (OLTP & Verifikasi Klaim)  
-**Tujuan:** Menghadirkan seluruh backend operasional FindIt yang aman, kompatibel Vercel Serverless, transaksional (ACID), teraudit WAL, dan menjaga privasi data verifikasi barang.
-
-- [x] **2.1 Supabase Auth, Demo Quick-Login & Upsert Pengguna**: Implementasi **Supabase Auth** (Google OAuth / Email via `@supabase/supabase-js`, JWT di header `Authorization: Bearer`) + verifikasi JWT di server + opsi **Dev/Demo Quick-Login** (*Mahasiswa* & *Petugas Kampus* terkontrol via `ENABLE_DEMO_AUTH`) + upsert otomatis ke tabel `users` (profil NIM/NPM, fakultas, no WA, role `MAHASISWA` / `PETUGAS` / `ADMIN`).
-- [x] **2.2 API Katalog, Telemetri & Privasi Field**: Bangun `GET /api/items`, `GET /api/locations`, dan `GET /api/metrics` (metrik operasional & telemetri beranda) dengan filter terparameterisasi (tipe, kategori, gedung, status, kata kunci) dan jaminan `jawaban_rahasia_hash` tidak pernah dikirim ke publik.
-- [x] **2.3 API Detail Barang & Auto-Matching**: Bangun `GET /api/items/:id` yang mengembalikan info publik, linimasa status dari `item_logs`, dan daftar *Suggested Matches* (algoritma pencocokan kategori + gedung + kemiripan kata kunci antara laporan `HILANG` dan `TEMUAN`).
-- [x] **2.4 API Lapor Barang Transaksional (ACID + WAL)**: Bangun `POST /api/items` (wajib login) dengan validasi input, hashing jawaban verifikasi rahasia, penyimpanan dalam satu transaksi PostgreSQL (`BEGIN → INSERT item → INSERT item_logs WAL → COMMIT`).
-- [x] **2.5 API Alur Klaim & Verifikasi Kepemilikan**: Bangun `POST /api/items/:id/claims` (atomik: insert klaim, ubah status barang ke `CLAIMED`, catat LSN di `item_logs`) serta `PATCH /api/claims/:id` (cek hak akses pelapor/petugas/admin; setujui → `RETURNED` atau tolak → `OPEN` secara atomik + catat WAL baru).
-
-**Kriteria Selesai (DoD):**
-- Endpoint publik (`GET`) bisa diakses tanpa login; seluruh endpoint mutasi menolak request tanpa token valid (`401`) atau tanpa hak kepemilikan (`403`).
-- Setiap pembuatan laporan, pengajuan klaim, dan persetujuan/penolakan klaim menghasilkan entri berurutan di `item_logs`.
-- Pengujian respons JSON publik memastikan `jawaban_rahasia_hash` nol kebocoran.
-
----
-
-### Milestone 3 (M3) — Beranda Showcase Kampus & Antarmuka Portal Operasional FindIt
-**PIC:** Tim 1–2 (Frontend & Tema) & Tim 3–4 (Integrasi OLTP)  
-**Tujuan:** Mewujudkan Beranda Showcase sesuai comp **FigCraft** (tidak *plain*) serta alur operasional Portal yang gesit, taktil, dan rapi.
-
-- [x] **3.1 Beranda Showcase Kampus (*Persuade + Experience Mode*)**: Bangun halaman pembuka editorial UPNVJT mengikuti comp **FigCraft** yang disetujui, lengkap dengan *authored focal entrance* (**GSAP Timeline**, `500–800ms`), telemetri live Supabase, pratinjau kartu barang temuan dokumenter, dan segmen *scroll-scrubbed* (**Lenis + GSAP ScrollTrigger**) **"Anatomi Satu Laporan FindIt"** (OLTP → WAL → Index → OLAP) dengan CTA instan ke Katalog & Lab.
-- [x] **3.2 Katalog Barang & Metrik Operasional (*Operate Mode*)**: Bangun 4 ringkasan metrik datar, bilah pencarian, filter tersegmentasi dengan indikator `layoutId` (`motion/react`), grid kartu barang berdisiplin *zero-pill* (`Elektronik · Gedung FIK · 2 jam lalu`), animasi penyaringan daftar (`AnimatePresence` + stagger terbatas), dan hover aman `.card-surface`.
-- [x] **3.3 Panel/Halaman Detail Barang & Suggested Matches**: Transisi buka-tutup halus (`300–450ms`, `data-lenis-prevent` pada drawer), foto `4:3` dengan fallback, linimasa status (`Dilaporkan → Menunggu Verifikasi → Terverifikasi → Dikembalikan`), daftar *Suggested Matches*, dan tombol **Ajukan Klaim Kepemilikan**.
-- [x] **3.4 Form Lapor Barang**: Form tervalidasi untuk tipe Hilang/Temuan, kategori, gedung UPNVJT, waktu kejadian, deskripsi publik, atribut khusus kategori (`jsonb`), serta pertanyaan & jawaban verifikasi rahasia; tangani 7 state kontrol, error inline, dan toast konfirmasi (`motion/react`, tanpa `window.alert`).
-- [x] **3.5 Modal Klaim & Tab Antrean Klaim**: Form pengajuan klaim (menjawab pertanyaan verifikasi + deskripsi bukti) dan halaman **Antrean Klaim** bagi pelapor/petugas untuk meninjau serta menekan *Setujui* atau *Tolak* secara atomik dengan momen *delight* terukur saat barang resmi terverifikasi/dikembalikan.
-- [x] **3.6 Alur Login & Kelengkapan Profil Kampus**: Integrasikan Supabase Auth (Google / Email) + pemilih peran *Demo Quick-Login* saat mode demo aktif, tampilan status akun di Top Bar, dan modal/halaman kelengkapan profil (NIM/NPM, Fakultas, No WA) tanpa mengganggu mode jelajah baca publik.
-
-**Kriteria Selesai (DoD):**
-- Beranda Showcase setia pada comp FigCraft dan mulus di-scroll (Lenis + GSAP), sementara Portal tetap instan (`150–250ms` di mode *Operate*).
-- Alur E2E berjalan mulus di browser: Beranda → jelajah publik → login → lapor barang → muncul *Suggested Match* → ajukan klaim → setujui di Antrean Klaim → status `Dikembalikan`.
-
----
-
-### Milestone 4 (M4) — Lab Bab 4: Recovery WAL & Audit Log Klaim
-**PIC:** Tim 5 (Bab 4 — Recovery & Logging)  
-**Tujuan:** Menghubungkan jejak transaksi nyata dari portal ke antarmuka lab serta menyediakan simulator interaktif pemulihan crash ARIES/WAL yang mudah diikuti secara visual.
-
-- [x] **4.1 API Audit Trail WAL Nyata**: Bangun endpoint `GET /api/lab/wal/logs` untuk mengambil catatan `item_logs` PostgreSQL beserta filter `tx_id`, `op_type`, `item_id`, dan ringkasan statistik transaksi (`COMMIT` vs `ABORT` vs `CHECKPOINT`).
-- [x] **4.2 Tab Audit Log Nyata (Two-Zone Sandbox)**: Tabel `item_logs` live (`data-lenis-prevent`, `JetBrains Mono` + `tabular-nums`) menampilkan `LSN`, `TxID`, operasi, barang terkait, status sebelum/sesudah dengan transisi masuk baris baru (`motion/react`) dan label teks status warna semantik.
-- [x] **4.3 Engine Simulator ARIES / Crash Recovery**: Implementasikan state machine skenario transaksi klaim ganda (T1 commit, T2 aktif saat crash, T3 abort) lengkap dengan pemicu **Simulasi Crash** dan kontrol langkah bertahap (*Analysis → Redo → Undo dengan CLR*).
-- [x] **4.4 Visualisasi Tabel Internal ARIES Beranimasi**: Visualisasikan perubahan `Transaction Table`, `Dirty Page Table`, dan perbandingan `Buffer vs Disk` secara sinkron dengan transisi sorotan `motion/react` (termasuk indikator crash & penyisipan record `CLR`) pada dek kontrol kanan (*Run, Step Forward, Simulate Crash, Reset*).
-
-**Kriteria Selesai (DoD):**
-- Aksi nyata membuat laporan/klaim di Portal langsung muncul sebagai baris LSN baru di Tab Audit Log Bab 4.
-- Simulator ARIES dapat dijalankan penuh atau langkah-demi-langkah hingga seluruh fase *Analysis → Redo → Undo (CLR)* konsisten dan jelas dibaca.
-
----
-
-### Milestone 5 (M5) — Lab Bab 5–7: Indexing, Query Optimizer & Live EXPLAIN
-**PIC:** Tim 6–7 (Bab 5–7 — Storage, Indexing & Optimizer)  
-**Tujuan:** Menjalankan `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` asli dari Supabase PostgreSQL secara aman dan memvisualisasikan struktur indeks serta model biaya join secara interaktif.
-
-- [x] **5.1 API Live EXPLAIN Aman (Whitelisted, Read-Only & Pooler-Safe)**: Bangun endpoint `POST /api/lab/explain` berisi skenario query FindIt ter-whitelist (filter gedung+kategori, join `items ⋈ claims ⋈ locations`, filter atribut JSONB) dalam transaksi `BEGIN READ ONLY ... ROLLBACK` (aman di Supabase Transaction Pooler), dengan opsi toggle `SET LOCAL enable_indexscan = off` / `enable_bitmapscan = off`.
-- [x] **5.2 API Statistik Katalog PostgreSQL**: Bangun endpoint `GET /api/lab/stats` yang membaca `pg_class` & `pg_stats` secara terkurasi untuk mengekspos jumlah baris (`n_r`), jumlah blok/halaman (`b_r`), daftar indeks aktif, dan kardinalitas nilai unik (`V(A, r)`).
-- [x] **5.3 UI Live EXPLAIN & Visualisasi Query Tree SVG (GSAP)**: Render hasil JSON `EXPLAIN ANALYZE` menjadi diagram pohon eksekusi (*Query Tree*) dengan animasi alur node & jalur biaya berbasis **GSAP SVG**, panel perbandingan berdampingan (**Dengan Index** vs **Paksa Seq Scan**), waktu eksekusi (`ms`), planner cost, dan `shared hit blocks`.
-- [x] **5.4 Simulator B+ Tree & Bitmap Index**: Bangun visualisasi interaktif jalur pencarian B+ Tree kode barang (animasi traversal node dengan **GSAP/Motion**) dan operasi bitwise Bitmap Index (`kategori='Elektronik' AND status='OPEN'`) terikat data FindIt.
-- [x] **5.5 Kalkulator Biaya Join (Cost Model)**: Implementasikan komparator biaya I/O *Nested Loop Join vs Sort-Merge Join vs Hash Join* yang otomatis terisi oleh statistik nyata tabel (`b_r`, `b_s`) dengan kontrol ukuran buffer `M` dan batang perbandingan beranimasi halus.
-
-**Kriteria Selesai (DoD):**
-- Menjalankan skenario query di UI menghasilkan *execution plan* asli dari Supabase PostgreSQL dan menunjukkan perbedaan terukur antara *Index/Bitmap Scan* dan *Seq Scan*.
-- Tidak ada input SQL mentah bebas; seluruh eksekusi dijamin `READ ONLY` dan aman dari SQL Injection.
-
----
-
-### Milestone 6 (M6) — Lab Bab 13: Data Warehouse, Star Schema & OLAP
-**PIC:** Tim 8 (Bab 13 — Data Warehouse & OLAP)  
-**Tujuan:** Mendemonstrasikan alur lengkap OLTP → ETL → Star Schema → Query Analitik OLAP nyata di PostgreSQL dengan visualisasi interaktif.
-
-- [x] **6.1 Pipeline & API Sinkronisasi ETL**: Bangun `POST /api/lab/olap/etl` untuk mengekstrak, membersihkan, dan memuat data terbaru dari `items` + `claims` ke `dim_waktu`, `dim_lokasi` (mendukung simulasi pembaruan SCD Type 2), `dim_kategori`, dan `fact_lost_found`, serta mengembalikan log baris yang masuk/diperbarui.
-- [x] **6.2 API Query OLAP PostgreSQL**: Bangun `GET /api/lab/olap/query` yang mengeksekusi query analitik asli `GROUP BY ROLLUP`, `GROUP BY CUBE`, dan `GROUPING SETS` dengan parameter operasi *Roll-up*, *Drill-down*, *Slice*, dan *Dice*, sekaligus mengembalikan cuplikan SQL asli yang berjalan.
-- [x] **6.3 Visualisasi Star Schema & Aliran ETL (GSAP SVG)**: Bangun diagram interaktif Skema Bintang FindIt (`fact_lost_found` + 3 tabel dimensi + status SCD Type 2) di mana tombol **Jalankan Sinkronisasi ETL** memicu animasi aliran paket data nyata di jalur SVG menuju tabel fakta beserta log hasil ETL.
-- [x] **6.4 OLAP Cube Explorer (Pivot + Grafik + SQL)**: Bangun kontrol *Roll-up* (Gedung → Fakultas), *Drill-down* (Semester → Bulan), *Slice* (Hilang/Temuan), *Dice* (multi-dimensi), serta mode `ROLLUP`/`CUBE`/`GROUPING SETS` yang menampilkan tabel pivot (`data-lenis-prevent`, `tabular-nums`), grafik batang komparatif bertransisi (`motion/react`), dan panel SQL.
-
-**Kriteria Selesai (DoD):**
-- Data barang baru yang baru saja dilaporkan di Portal dapat langsung ditarik melalui tombol **Jalankan Sinkronisasi ETL** dan tercermin pada angka agregasi OLAP.
-- Ketiga mode analitik (`ROLLUP`, `CUBE`, `GROUPING SETS`) mengembalikan subtotal & grand total asli dari PostgreSQL.
-
----
-
-### Milestone 7 (M7) — Lab Bab 8–12: Ikhtisar Terintegrasi (Distribusi, NoSQL & OODB/XML)
-**PIC:** Tim 9–10 (Bab 8–12 — Distribusi, NoSQL & OODB/XML)  
-**Tujuan:** Melengkapi seluruh cakupan silabus Bab 8–12 melalui modul simulasi dan transformasi interaktif yang membaca dataset nyata FindIt dari PostgreSQL.
-
-- [x] **7.1 API Data Transformasi & Ekspor XML**: Bangun endpoint `/api/lab/advanced/*` untuk ringkasan fragmentasi horizontal per zona fakultas, transformasi data barang nyata ke format Polyglot (KV, JSON Document, Graph nodes/edges), serta generator dokumen XML + evaluasi filter XPath.
-- [x] **7.2 Modul Bab 8–9 (Distribusi & Paralel)**: Visualisasi fragmentasi horizontal barang per zona fakultas (FIK, FT, FEB, Pusat), kalkulator *Quorum* (`N, R, W`) & *Speedup Amdahl*, serta simulator protokol *Two-Phase Commit (2PC)* dengan animasi pesan `PREPARE / VOTE / COMMIT` antar node berbasis **GSAP SVG**.
-- [x] **7.3 Modul Bab 10–11 (NoSQL & Big Data)**: Pratinjau 4 model data FindIt (Key-Value cache Redis, Dokumen JSON MongoDB, Graph jejaring relasi barang–gedung–pelapor, dan cincin *Consistent Hashing* interaktif) serta simulasi alur *MapReduce* agregasi lokasi/kategori terbanyak.
-- [x] **7.4 Modul Bab 12 (OODB & XML)**: Demo pewarisan atribut kategori barang (`Item → Elektronik / Dokumen / Kunci` berbasis `atribut_khusus`), panel **Hasilkan & Query XML** dengan filter **XPath** langsung pada data barang nyata (transisi hasil `motion/react`), dan tombol unduh laporan XML tervalidasi.
-
-**Kriteria Selesai (DoD):**
-- Seluruh panel Bab 8–12 membaca data aktual dari database FindIt (bukan sekadar data statis mati).
-- Query XPath berjalan langsung dan menghasilkan file `.xml` valid yang dapat diunduh.
-
----
-
-### Milestone 8 (M8) — Audit Impeccable, Keamanan, Deploy Vercel & Kesiapan Demo Dosen
-**PIC:** Seluruh Tim (Tim 1–10)  
-**Tujuan:** Memverifikasi kualitas visual, kelancaran motion, keamanan, men-deploy ke **Vercel + Supabase**, dan memastikan seluruh tim siap presentasi.
-
-- [x] **8.1 Audit Keamanan & Privasi**: Verifikasi kredensial Supabase hanya di server (Vercel Env), pengecekan token & kepemilikan pada semua mutasi, proteksi SQL Injection & `READ ONLY` pada endpoint lab, serta kepatuhan privasi (jawaban rahasia tidak terekspos, selaras UU PDP No. 27/2022).
-- [x] **8.2 Verifikasi Visual Impeccable (`impeccable shot` & `DESIGN.md`)**: Tangkap dan periksa tampilan nyata di desktop (`1440px`) dan mobile (`390px`) pada semua rute & preset tema, cocokkan Beranda Showcase terhadap comp FigCraft, lalu hasilkan `DESIGN.md` & `.impeccable/design.json` dari sistem final.
-- [x] **8.3 Verifikasi Motion Impeccable (`impeccable motion-capture`)**: Rekam dan evaluasi gerakan interaksi kunci (Beranda Showcase, switcher tema, Lab Bab 4) dalam mode **normal** dan **`prefers-reduced-motion`**, perbaiki `motion-reduce:transition-none` & verifikasi bebas scroll trap Lenis.
-- [x] **8.4 Pass Kualitas `/impeccable audit` & `/impeccable polish`**: Jalankan audit `impeccable detect` & visual polish (perbaiki kontras `--status-pending` ke 5.6:1, bug load `ItemPhotoPlate`, overflow mobile `390px`, dan tab `LabBab812Page`).
-- [x] **8.5 Uji Integrasi End-to-End Lintas Modul**: Uji 30/30 kasus E2E terhubung lulus: Beranda Showcase → laporan & klaim di Portal → LSN baru di Bab 4 → `EXPLAIN ANALYZE` Bab 5–7 → ETL & OLAP `ROLLUP`/`CUBE`/`GROUPING SETS` Bab 13 → XML/XPath & fragmentasi Bab 8–12.
-- [ ] **8.6 Deploy Produksi Vercel + Supabase**: Konfigurasi bundle & `vercel.json` + `api/index.ts` sudah siap dan lulus build (`0` chunk `>500 kB`); tinggal hubungkan proyek Supabase (`DATABASE_URL`, `DIRECT_URL`, `npm run db:push`, `npm run db:seed`) & Environment Variables di akun Vercel Anda (panduan lengkap di `README.md`).
-- [x] **8.7 Dokumentasi Tim & Runbook Demo Kuliah**: Dokumentasikan panduan setup lokal, lokasi token CSS & `DESIGN.md` di `README.md` untuk tim 10 mahasiswa, serta skenario demo berurutan (10–15 menit) di `docs/demo-runbook.md`.
-
-**Kriteria Selesai (DoD):**
-- URL produksi Vercel berjalan mulus terhubung ke Supabase tanpa error konsol maupun error `5xx` pada Serverless Functions.
-- Seluruh pengecekan `impeccable shot`, `impeccable motion-capture` (normal & reduced motion), dan `/impeccable audit` lulus tanpa isu material.
-- Seluruh 10 anggota tim dapat menjalankan proyek secara lokal dan mempresentasikan modul masing-masing.
+### Milestone 4 (M4) — Verifikasi E2E, Audit Visual & Kesiapan Deploy Vercel
+- [x] **4.1 Typecheck & Build Produksi Bersih**: `npm run typecheck` dan `npm run build` lulus tanpa error (0 chunk > 300 kB).
+- [x] **4.2 Uji API & Alur Produk E2E**: 11/11 pengujian otomatis lulus (`health`, `locations`, `metrics`, `404 /api/lab/*`, `register`, `login`, `profile`, `create item`, zero hash leak + `?mine=true`, `create claim` dengan WA terkunci `null`, `approve claim` → `RETURNED` + WA terbuka).
+- [x] **4.3 Verifikasi Visual & Kebersihan Copy**: Seluruh 10 layar desktop `1440px` + mobile `390px` terverifikasi di browser nyata (0 console errors, 0 horizontal overflow, 0 sisa materi kuliah).
+- [ ] **4.4 Deploy Produksi Vercel + Supabase**: Menunggu koneksi variabel environment Supabase & Vercel akun pengguna (`DATABASE_URL`, `DIRECT_URL`, `npm run db:push`, `npm run db:seed`).

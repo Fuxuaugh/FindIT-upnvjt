@@ -3,8 +3,6 @@ import cors from "cors";
 import express from "express";
 import { errorHandler, notFoundHandler } from "./middleware/error";
 import { authRouter } from "./routes/auth";
-import { labAnalyticsRouter } from "./routes/lab-analytics";
-import { labCoreRouter } from "./routes/lab-core";
 import { portalRouter } from "./routes/portal";
 
 export function createApp() {
@@ -17,17 +15,13 @@ export function createApp() {
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: "1mb" }));
+  app.use(express.json({ limit: "2mb" }));
 
-  // Router Autentikasi (Supabase Auth JWT + Dev/Demo Quick-Login)
+  // Router Autentikasi (Supabase Auth JWT, Registrasi, Masuk, Profil & Demo Quick-Login)
   app.use("/api/auth", authRouter);
 
-  // Router Portal Operasional OLTP (Health, Metrics, Locations, Items, Claims, WAL)
+  // Router Portal Operasional Lost & Found (Health, Metrics, Locations, Items, Claims)
   app.use("/api", portalRouter);
-
-  // Router Lab Basis Data Lanjut (Bab 4, Bab 5–7, Bab 13, Bab 8–12)
-  app.use("/api/lab", labCoreRouter);
-  app.use("/api/lab", labAnalyticsRouter);
 
   // Handler 404 untuk endpoint /api yang tidak terdaftar & Two-Layer Error Handling
   app.use("/api", notFoundHandler);

@@ -5,7 +5,7 @@ import type { NextFunction, Request, Response } from "express";
 import { getDb, isPostgresActive, schema } from "../../db/index";
 import { getMemoryStore } from "../../db/memory-store";
 import { SEED_USERS } from "../../db/seed-data";
-import type { AuthProviderMode, User, UserRole } from "../../shared/types";
+import type { AuthProviderMode, User, UserGender, UserRole } from "../../shared/types";
 import { AppError } from "./error";
 
 declare global {
@@ -35,7 +35,7 @@ export function isSupabaseAuthConfigured(): boolean {
 function getDemoSecret(): string {
   return (
     process.env.DEMO_JWT_SECRET?.trim() ||
-    "findit-upnvjt-dev-demo-secret-if221114-local"
+    "findit-upnvjt-session-signing-secret-local"
   );
 }
 
@@ -117,12 +117,17 @@ export function verifyDemoToken(token: string): DemoTokenPayload | null {
 }
 
 export function serializeUserRow(row: typeof schema.users.$inferSelect): User {
+  const jk =
+    row.jenisKelamin === "PEREMPUAN" || row.jenisKelamin === "LAKI_LAKI"
+      ? (row.jenisKelamin as UserGender)
+      : null;
   return {
     id: row.id,
     uid: row.uid,
     nama: row.nama,
     npmNim: row.npmNim,
     emailKampus: row.emailKampus,
+    jenisKelamin: jk,
     noWa: row.noWa ?? null,
     fakultas: row.fakultas,
     role: row.role as UserRole,
@@ -133,14 +138,12 @@ export function serializeUserRow(row: typeof schema.users.$inferSelect): User {
   };
 }
 
-/**
- * Upsert otomatis pengguna terautentikasi ke tabel `users` (PostgreSQL atau Memory Store).
- */
 export async function upsertAuthenticatedUser(input: {
   uid: string;
   emailKampus: string;
   nama: string;
   npmNim?: string;
+  jenisKelamin?: UserGender | null;
   noWa?: string | null;
   fakultas?: string;
   role?: UserRole;
@@ -179,8 +182,9 @@ export async function upsertAuthenticatedUser(input: {
         nama: input.nama || input.emailKampus.split("@")[0] || "Pengguna UPNVJT",
         npmNim: input.npmNim || "23081010000",
         emailKampus: input.emailKampus,
+        jenisKelamin: input.jenisKelamin ?? null,
         noWa: input.noWa ?? null,
-        fakultas: input.fakultas || "Fakultas Ilmu Komputer",
+        fakultas: input.fakultas || "Fakultas Ilmu Komputer (FIK)",
         role: input.role ?? "MAHASISWA",
       })
       .returning();
@@ -202,7 +206,6 @@ function extractBearerToken(req: Request): string | null {
 async function resolveAuthFromToken(
   token: string,
 ): Promise<{ user: User; provider: AuthProviderMode } | null> {
-  // 1. Cek Dev/Demo HMAC Token bila ENABLE_DEMO_AUTH aktif
   if (token.startsWith(DEMO_TOKEN_PREFIX)) {
     if (!isDemoAuthEnabled()) {
       return null;
@@ -214,16 +217,16 @@ async function resolveAuthFromToken(
     const user = await upsertAuthenticatedUser({
       uid: payload.uid,
       emailKampus: seedProfile?.emailKampus ?? payload.email,
-      nama: seedProfile?.nama ?? "Pengguna Demo UPNVJT",
+      nama: seedProfile?.nama ?? "Pengguna UPNVJT",
       npmNim: seedProfile?.npmNim ?? "23081010042",
+      jenisKelamin: seedProfile?.jenisKelamin ?? null,
       noWa: seedProfile?.noWa ?? null,
-      fakultas: seedProfile?.fakultas ?? "Fakultas Ilmu Komputer",
+      fakultas: seedProfile?.fakultas ?? "Fakultas Ilmu Komputer (FIK)",
       role: seedProfile?.role ?? payload.role,
     });
     return { user, provider: "demo" };
   }
 
-  // 2. Verifikasi JWT Supabase Auth
   const supabase = getSupabaseServerClient();
   if (!supabase) return null;
 
@@ -243,7 +246,11 @@ async function resolveAuthFromToken(
     (typeof meta.npm_nim === "string" && meta.npm_nim) || "23081010000";
   const fakultas =
     (typeof meta.fakultas === "string" && meta.fakultas) ||
-    "Fakultas Ilmu Komputer";
+    "Fakultas Ilmu Komputer (FIK)";
+  const rawJk = typeof meta.jenis_kelamin === "string" ? meta.jenis_kelamin : "";
+  const jenisKelamin: UserGender | null =
+    rawJk === "PEREMPUAN" || rawJk === "LAKI_LAKI" ? rawJk : null;
+  const noWa = typeof meta.no_wa === "string" ? meta.no_wa : null;
   const rawRole = typeof meta.role === "string" ? meta.role.toUpperCase() : "";
   const role: UserRole =
     rawRole === "PETUGAS" || rawRole === "ADMIN" ? rawRole : "MAHASISWA";
@@ -253,6 +260,8 @@ async function resolveAuthFromToken(
     emailKampus: email,
     nama,
     npmNim,
+    jenisKelamin,
+    noWa,
     fakultas,
     role,
   });

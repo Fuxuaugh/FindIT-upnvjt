@@ -1,9 +1,9 @@
 import "dotenv/config";
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import * as schema from "./schema";
-import { buildDimWaktuFromDate, buildSeedDataset } from "./seed-data";
+import { buildSeedDataset } from "./seed-data";
 
 const { Pool } = pg;
 
@@ -44,10 +44,6 @@ async function main() {
       console.log("[db:seed] Flag --reset aktif: mengosongkan tabel FindIt...");
       await pool.query(`
         TRUNCATE TABLE
-          fact_lost_found,
-          dim_waktu,
-          dim_lokasi,
-          dim_kategori,
           item_logs,
           claims,
           items,
@@ -57,7 +53,7 @@ async function main() {
       `);
     }
 
-    // 1. Seed Locations (idempoten berdasarkan kode_gedung)
+    // 1. Seed Locations (9 gedung resmi kampus UPNVJT)
     console.log(`[db:seed] Mengisi ${dataset.locations.length} lokasi resmi kampus UPNVJT...`);
     for (const loc of dataset.locations) {
       await db
@@ -68,8 +64,8 @@ async function main() {
     const allLocations = await db.select().from(schema.locations);
     const locationByKode = new Map(allLocations.map((l) => [l.kodeGedung, l]));
 
-    // 2. Seed Users (idempoten berdasarkan uid)
-    console.log(`[db:seed] Mengisi ${dataset.users.length} akun contoh mahasiswa & petugas...`);
+    // 2. Seed Users
+    console.log(`[db:seed] Mengisi ${dataset.users.length} akun civitas & petugas...`);
     for (const user of dataset.users) {
       await db
         .insert(schema.users)
@@ -79,57 +75,7 @@ async function main() {
     const allUsers = await db.select().from(schema.users);
     const userByUid = new Map(allUsers.map((u) => [u.uid, u]));
 
-    // 3. Seed Dim Kategori (idempoten)
-    for (const cat of dataset.categories) {
-      await db
-        .insert(schema.dimKategori)
-        .values(cat)
-        .onConflictDoNothing({ target: schema.dimKategori.namaKategori });
-    }
-
-    // 4. Seed Dim Lokasi dengan contoh SCD Type 2 pada FIK-01 (idempoten)
-    const existingDimLokasi = await db.select().from(schema.dimLokasi);
-    if (existingDimLokasi.length === 0) {
-      for (const loc of allLocations) {
-        if (loc.kodeGedung === "FIK-01") {
-          await db.insert(schema.dimLokasi).values([
-            {
-              locationId: loc.id,
-              kodeGedung: loc.kodeGedung,
-              namaGedung: "Gedung FIK I (Pra-Renovasi Rungkut)",
-              fakultasZona: loc.fakultasZona,
-              versiScd: 1,
-              isCurrent: false,
-              effectiveFrom: new Date("2025-08-01T00:00:00.000Z"),
-              effectiveTo: new Date("2026-01-31T23:59:59.000Z"),
-            },
-            {
-              locationId: loc.id,
-              kodeGedung: loc.kodeGedung,
-              namaGedung: loc.namaGedung,
-              fakultasZona: loc.fakultasZona,
-              versiScd: 2,
-              isCurrent: true,
-              effectiveFrom: new Date("2026-02-01T00:00:00.000Z"),
-              effectiveTo: null,
-            },
-          ]);
-        } else {
-          await db.insert(schema.dimLokasi).values({
-            locationId: loc.id,
-            kodeGedung: loc.kodeGedung,
-            namaGedung: loc.namaGedung,
-            fakultasZona: loc.fakultasZona,
-            versiScd: 1,
-            isCurrent: true,
-            effectiveFrom: new Date("2025-08-01T00:00:00.000Z"),
-            effectiveTo: null,
-          });
-        }
-      }
-    }
-
-    // 5. Cek apakah items sudah pernah di-seed agar idempoten
+    // 3. Seed Items, Claims, & Activity Logs (idempoten)
     const [{ count: existingItemsCount }] = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(schema.items);
@@ -137,7 +83,7 @@ async function main() {
     const itemIdByKey = new Map<string, number>();
 
     if (existingItemsCount === 0) {
-      console.log(`[db:seed] Mengisi ${dataset.items.length} catatan barang lintas 3 semester...`);
+      console.log(`[db:seed] Mengisi ${dataset.items.length} catatan barang kampus...`);
       for (const item of dataset.items) {
         const reporter = userByUid.get(item.reporterUid) ?? allUsers[0];
         const loc = locationByKode.get(item.kodeGedung) ?? allLocations[0];
@@ -181,7 +127,7 @@ async function main() {
         });
       }
 
-      console.log(`[db:seed] Mengisi ${dataset.logs.length} baris WAL audit log (item_logs)...`);
+      console.log(`[db:seed] Mengisi ${dataset.logs.length} riwayat aktivitas (item_logs)...`);
       for (const log of dataset.logs) {
         const itemId = log.itemKey ? (itemIdByKey.get(log.itemKey) ?? null) : null;
         const actor = log.actorUid ? (userByUid.get(log.actorUid) ?? null) : null;
@@ -206,78 +152,12 @@ async function main() {
       );
     }
 
-    // 6. Sinkronisasi awal Star Schema (dim_waktu & fact_lost_found) — idempoten
-    console.log("[db:seed] Menyinkronkan tabel dimensi waktu & fact_lost_found (Bab 13)...");
-    const currentItems = await db.select().from(schema.items);
-    const approvedClaims = await db
-      .select()
-      .from(schema.claims)
-      .where(eq(schema.claims.statusKlaim, "APPROVED"));
-    const approvedByItem = new Map(approvedClaims.map((c) => [c.itemId, c]));
-
-    const dimLokasiCurrent = await db
-      .select()
-      .from(schema.dimLokasi)
-      .where(eq(schema.dimLokasi.isCurrent, true));
-    const dimLocByLocId = new Map(dimLokasiCurrent.map((d) => [d.locationId, d]));
-
-    const allDimCat = await db.select().from(schema.dimKategori);
-    const dimCatByName = new Map(allDimCat.map((c) => [c.namaKategori, c]));
-
-    const insertedDateKeys = new Set<number>();
-    for (const item of currentItems) {
-      const dw = buildDimWaktuFromDate(new Date(item.waktuKejadian));
-      if (!insertedDateKeys.has(dw.dateKey)) {
-        await db
-          .insert(schema.dimWaktu)
-          .values(dw)
-          .onConflictDoNothing({ target: schema.dimWaktu.dateKey });
-        insertedDateKeys.add(dw.dateKey);
-      }
-
-      const locDim = dimLocByLocId.get(item.locationId) ?? dimLokasiCurrent[0];
-      const catDim = dimCatByName.get(item.kategori) ?? allDimCat[0];
-      const isReturned = item.status === "RETURNED" ? 1 : 0;
-      const claim = approvedByItem.get(item.id);
-      let durasiKembaliJam: number | null = null;
-      if (isReturned === 1) {
-        if (claim?.resolvedAt) {
-          const diff =
-            (new Date(claim.resolvedAt).getTime() - new Date(item.createdAt).getTime()) /
-            (1000 * 60 * 60);
-          durasiKembaliJam = Math.max(0.5, Math.round(diff * 10) / 10);
-        } else {
-          durasiKembaliJam = 14.5;
-        }
-      }
-
-      await db
-        .insert(schema.factLostFound)
-        .values({
-          itemId: item.id,
-          dateKey: dw.dateKey,
-          locationKey: locDim.locationKey,
-          categoryKey: catDim.categoryKey,
-          tipe: item.tipe,
-          jumlahKasus: 1,
-          isReturned,
-          durasiKembaliJam,
-        })
-        .onConflictDoNothing({ target: schema.factLostFound.itemId });
-    }
-
-    // 7. Jalankan ANALYZE agar statistik pg_class & pg_stats akurat untuk Lab Bab 5–7
-    console.log("[db:seed] Menjalankan ANALYZE pada seluruh tabel OLTP & Data Warehouse...");
     await pool.query(`
       ANALYZE users;
       ANALYZE locations;
       ANALYZE items;
       ANALYZE claims;
       ANALYZE item_logs;
-      ANALYZE dim_waktu;
-      ANALYZE dim_lokasi;
-      ANALYZE dim_kategori;
-      ANALYZE fact_lost_found;
     `);
 
     console.log("[db:seed] Seeding FindIt UPNVJT selesai dengan sukses!");

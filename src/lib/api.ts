@@ -1,6 +1,8 @@
 import type {
   ApiErrorResponse,
+  AuthLoginRequest,
   AuthMeResponse,
+  AuthRegisterRequest,
   AuthSessionResponse,
   ClaimsListResponse,
   ClaimStatus,
@@ -27,13 +29,17 @@ export const AUTH_TOKEN_STORAGE_KEY = "findit_upnvjt_auth_token";
 
 let memoryAuthToken: string | null = null;
 
-export function setAuthToken(token: string | null): void {
+export function setAuthToken(token: string | null, persist = true): void {
   memoryAuthToken = token;
   if (typeof window === "undefined") return;
   try {
     if (token) {
+      if (persist) {
+        window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+      }
       window.sessionStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
     } else {
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
       window.sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
     }
   } catch {
@@ -45,7 +51,9 @@ export function getAuthToken(): string | null {
   if (memoryAuthToken) return memoryAuthToken;
   if (typeof window === "undefined") return null;
   try {
-    const stored = window.sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    const stored =
+      window.sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY) ??
+      window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
     if (stored) {
       memoryAuthToken = stored;
       return stored;
@@ -120,7 +128,7 @@ export async function apiFetch<T>(
     throw new ApiClientError(
       0,
       "NETWORK_ERROR",
-      "Tidak dapat terhubung ke server API FindIt. Periksa koneksi atau status server lokal.",
+      "Tidak dapat terhubung ke server FindIt. Periksa koneksi internet Anda lalu coba lagi.",
     );
   }
 
@@ -144,12 +152,12 @@ export async function apiFetch<T>(
     const message =
       errPayload?.error?.message ??
       (response.status === 401
-        ? "Sesi autentikasi diperlukan untuk menjalankan aksi ini."
+        ? "Silakan masuk ke akun civitas Anda terlebih dahulu."
         : response.status === 403
-          ? "Anda tidak memiliki izin untuk aksi ini."
+          ? "Anda tidak memiliki izin untuk melakukan tindakan ini."
           : response.status === 404
             ? "Data yang diminta tidak ditemukan."
-            : "Server gagal memproses permintaan. Silakan coba lagi.");
+            : "Terjadi kendala saat memproses permintaan. Silakan coba lagi.");
     throw new ApiClientError(
       response.status,
       code,
@@ -168,6 +176,7 @@ export interface GetItemsParams {
   kodeGedung?: string;
   status?: ItemStatus;
   q?: string;
+  mine?: boolean;
   limit?: number;
   offset?: number;
 }
@@ -199,6 +208,7 @@ export const api = {
       kodeGedung: params.kodeGedung,
       status: params.status,
       q: params.q,
+      mine: params.mine ? "true" : undefined,
       limit: params.limit,
       offset: params.offset,
     });
@@ -245,6 +255,20 @@ export const api = {
     });
   },
 
+  login(payload: AuthLoginRequest): Promise<AuthSessionResponse> {
+    return apiFetch<AuthSessionResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  register(payload: AuthRegisterRequest): Promise<AuthSessionResponse> {
+    return apiFetch<AuthSessionResponse>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
   demoLogin(role: "MAHASISWA" | "PETUGAS"): Promise<AuthSessionResponse> {
     return apiFetch<AuthSessionResponse>("/api/auth/demo-login", {
       method: "POST",
@@ -267,13 +291,8 @@ export const api = {
 };
 
 /* ==========================================================================
- * Utilitas Format Data Kampus & Telemetri
+ * Utilitas Format Tanggal, Waktu, dan Identitas Civitas
  * ========================================================================== */
-
-export function formatLsnHex(lsn: number): string {
-  const safe = Number.isFinite(lsn) && lsn >= 0 ? Math.floor(lsn) : 0;
-  return `0x${safe.toString(16).toUpperCase().padStart(4, "0")}`;
-}
 
 export function formatRelativeTimeId(isoDate: string): string {
   const date = new Date(isoDate);
@@ -300,11 +319,32 @@ export function formatRelativeTimeId(isoDate: string): string {
 export function formatDateTimeId(isoDate: string): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return "-";
-  return date.toLocaleString("id-ID", {
+  return `${date.toLocaleString("id-ID", {
+    weekday: "short",
     day: "numeric",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+  })} WIB`;
+}
+
+export function formatDateOnlyId(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
   });
+}
+
+export function getInitials(name: string): string {
+  const parts = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "FI";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }

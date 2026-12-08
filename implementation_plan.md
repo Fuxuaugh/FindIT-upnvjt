@@ -1,192 +1,181 @@
-# FindIt UPNVJT — Portal Lost & Found Digital & Lab Basis Data Lanjut
+# FindIt UPNVJT — PRD & Rencana Implementasi Portal Lost & Found Digital Kampus
 
-Website operasional Lost & Found khusus lingkungan kampus UPN "Veteran" Jawa Timur yang dipadukan dengan laboratorium interaktif **Basis Data Lanjut (IF221114)** berbasis **PostgreSQL (Supabase)** dan di-deploy di **Vercel**. Aplikasi ini menyelesaikan kebutuhan nyata mahasiswa dalam melaporkan, mencocokkan, dan memverifikasi klaim barang hilang/temuan, sekaligus menjadi media demo langsung materi Bab 4–13 di hadapan dosen penguji.
+Website operasional Lost & Found khusus lingkungan kampus **UPN "Veteran" Jawa Timur** berbasis **PostgreSQL (Supabase)** dan di-deploy di **Vercel**. Aplikasi ini menyelesaikan kebutuhan nyata mahasiswa dan petugas kampus dalam melaporkan, mencari, mencocokkan, memverifikasi klaim, serta memantau rekap pengembalian barang hilang dan temuan secara cepat, aman, dan transparan.
 
 ---
 
-## Tinjauan Pengguna & Keputusan Kritis
+## Tinjauan Produk & Keputusan Utama
 
 > [!IMPORTANT]
-> Keputusan utama di bawah ini telah dikonfirmasi bersama Anda: database **Supabase (PostgreSQL)**, target deployment **Vercel**, standar desain **Impeccable** dengan **comp-first Beranda Showcase dibuat di FigCraft**, serta arsitektur motion **Motion + GSAP + Lenis**. Penulisan kode baru dimulai setelah kontrak `PRODUCT.md`, comp FigCraft, dan konfigurasi awal disepakati.
+> Dokumen ini berfokus **penuh pada implementasi produk operasional FindIt UPNVJT** (tanpa materi atau halaman simulator mata kuliah). Seluruh kapabilitas teknis database (transaksi ACID, indeks PostgreSQL, audit trail, dan agregasi analitik) bekerja langsung di balik layar untuk mendukung performa, keandalan, dan pelaporan operasional kampus.
 
-- **Fokus Aplikasi (Dikonfirmasi)**: **Portal FindIt + Lab Database Lanjut (Bab 4–13)** — menggabungkan halaman pembuka kampus yang berkarakter, portal operasional Lost & Found kampus, dan ruang demo teknis Basis Data Lanjut dalam satu antarmuka terpadu.
-- **Strategi Database & Hosting (Dikonfirmasi)**: **Supabase PostgreSQL (Drizzle ORM + `pg.Pool`)** dengan target deployment **Vercel** (Frontend SPA React 19 + Vite di CDN Edge + Backend API lewat **Vercel Serverless Functions `/api/*`**). Memakai `DATABASE_URL` (Supabase Pooler) untuk runtime serverless dan `DIRECT_URL` untuk migrasi `drizzle-kit` serta seeding. Menjalankan OLTP nyata, Index nyata, `EXPLAIN ANALYZE`, transaksi WAL/Audit Log, serta Star Schema & Analytical SQL `ROLLUP`/`CUBE`, dilengkapi modul simulasi interaktif untuk konsep NoSQL, Distribusi/Paralel, dan OODB/XML.
-- **Modul Demo Wajib (Dikonfirmasi)**:
-  1. **Bab 4 — Recovery WAL & Audit Log Klaim** (Audit trail transaksi nyata + simulator Crash Recovery ARIES/Undo-Redo & Checkpoint).
-  2. **Bab 5–7 — Indexing, Query Optimizer & EXPLAIN** (Eksekusi langsung `EXPLAIN (ANALYZE, BUFFERS)` di PostgreSQL untuk membandingkan Sequential Scan vs Index Scan/Bitmap Scan, visualisasi Query Tree, serta kalkulator biaya Join).
-  3. **Bab 13 — Data Warehouse, Star Schema & OLAP** (Skema Bintang FindIt, sinkronisasi ETL dari OLTP ke tabel Fakta/Dimensi, operasi Roll-up/Drill-down/Slice/Dice, dan query PostgreSQL `ROLLUP`/`CUBE`/`GROUPING SETS`).
-  4. **Ikhtisar Lab Bab 8–12 (Pendukung Kelengkapan Silabus)**: Panel interaktif ringan untuk Fragmentasi per Fakultas & Quorum/2PC (Bab 8–9), Pemodelan Polyglot NoSQL & Consistent Hashing (Bab 10–11), serta Ekspor XML/XPath & Pewarisan Kategori ORDBMS (Bab 12).
-- **Arah Visual, Comp-First FigCraft, Motion & Standar Impeccable (Dikonfirmasi)**:
-  - Identitas kampus **UPNVJT** (hijau zaitun Bela Negara + emas kuningan terukur di atas kanvas terang bersih) yang tidak terasa *plain*/datar, dirancang mengikuti metodologi **Impeccable** (`PRODUCT.md` → **comp-first di FigCraft** untuk Beranda Showcase → implementasi terukur → `DESIGN.md` & verifikasi visual/motion).
-  - Memisahkan ritme **Halaman Beranda Showcase (*Persuade + Experience Mode*)** yang ekspresif dari **Portal & Lab (*Operate Mode*)** yang presisi dan cepat.
-  - Menggunakan kombinasi terarah **Motion (`motion/react`)** untuk kontinuitas UI/layout React, **GSAP (`gsap` + `ScrollTrigger` + `@gsap/react`)** untuk koreografi pembuka & animasi diagram/SVG DBMS, serta **Lenis (`lenis`)** untuk *smooth scroll* inersia yang terkontrol dan menghormati `prefers-reduced-motion`.
-  - Tetap dibangun dengan **sistem token tema CSS terpusat** sehingga tim 10 mahasiswa dapat mengganti palet warna, tipografi, atau preset tampilan dari satu lokasi tanpa merombak komponen.
-- **Autentikasi Terintegrasi (Penyesuaian ke Supabase Auth + Demo Mode)**: Karena proyek memakai **Supabase** dan Firebase Auth belum dibuat, autentikasi disederhanakan menjadi **Supabase Auth** (mendukung Google OAuth & Email/Password langsung dari satu dashboard Supabase, verifikasi JWT di server + upsert otomatis ke tabel `users` PostgreSQL untuk profil NIM/NPM, fakultas, dan peran *Mahasiswa* / *Petugas Kampus*), dilengkapi **Mode Dev/Demo Quick-Login** (terkontrol via env `ENABLE_DEMO_AUTH`) agar tim 10 mahasiswa & demo kelas berjalan lancar tanpa terhambat setup OAuth. Penjelajahan beranda, katalog barang, & lab tetap terbuka dalam mode baca publik sebelum masuk.
+- **Fokus Aplikasi**: **Portal Lost & Found Digital Kampus UPNVJT** — menggabungkan halaman beranda kampus interaktif, katalog pencarian cepat per gedung, pelaporan & pencocokan otomatis, verifikasi klaim rahasia, riwayat audit serah terima, serta dasbor statistik operasional kampus.
+- **Strategi Database & Hosting**: **Supabase PostgreSQL (Drizzle ORM + `pg.Pool`)** dengan target deployment **Vercel** (Frontend SPA React 19 + Vite di Edge CDN + Backend API melalui **Vercel Serverless Functions `/api/*`**). Memakai `DATABASE_URL` (Supabase Pooler) untuk runtime serverless dan `DIRECT_URL` untuk migrasi `drizzle-kit` serta seeding.
+- **Ruang Fitur & Peta Halaman Utama (Selaras Figma `findit-bdl`)**:
+  1. **Beranda Kampus & Peta Sektor UPNVJT (`/`)** — Pencarian barang langsung di hero, peta interaktif 9 zona gedung kampus dengan pratinjau temuan terbaru, metrik operasional real-time, piringan laporan terbaru, serta panduan visual alur penemuan & verifikasi aman.
+  2. **Katalog Barang, Detail & Ajukan Klaim (`/katalog`)** — Pencarian cepat berbasis indeks PostgreSQL, dropdown filter 9 gedung UPNVJT (`FIK`, `GKB`, `FT`, `FEB`, `Perpustakaan`, `Kantin`, dll.), tab `Semua / Temuan / Hilang`, filter kategori, panel **Detail Barang** dengan linimasa status & *Suggested Matches*, serta modal **Ajukan Klaim Kepemilikan**.
+  3. **Pelaporan Barang Hilang & Temuan (`/lapor`)** — Mendukung laporan **Barang Hilang** dan **Barang Temuan** lengkap dengan Kategori, dropdown 9 Gedung UPNVJT, Tanggal kejadian, Deskripsi, Foto opsional (`4:3`), atribut khusus (`jsonb`), serta **Pertanyaan & Jawaban Verifikasi Rahasia** (di-hash di server agar anti-klaim palsu).
+  4. **Antrean Klaim (`/klaim`)** — Daftar klaim masuk & status verifikasi (*Sudah Terverifikasi*, *Sedang Diverifikasi*, *Verifikasi Ditolak*) dilengkapi bukti kepemilikan pengklaim, indikator kecocokan jawaban rahasia, dan aksi atomik **Setujui / Tolak** bagi pelapor atau petugas kampus.
+  5. **Tentang Kami (`/tentang`)** — Profil tim pengembang FindIt UPNVJT, misi layanan kampus, dan informasi kontak bantuan (`findit@student.upnjatim.ac.id`).
+  6. **Akun & Autentikasi (`/login`, `/register`, `/profil`)** — Halaman Masuk & Registrasi mandiri (Nama, NPM/NIM, Email Kampus, Jenis Kelamin, Fakultas, Nomor HP/WA, Password) menggunakan **Supabase Auth**, serta halaman **Profil Pengguna** yang menampilkan data akun, daftar laporan milik sendiri, dan status klaim saya.
+  7. **Dasbor Statistik & Audit Operasional (`/statistik`, Petugas/Admin)** — Rekap kasus per gedung/fakultas, kategori terbanyak, tingkat & rata-rata durasi pengembalian, riwayat audit perubahan status (`item_logs`), serta ekspor laporan (CSV/JSON/XML).
+- **Arah Visual, Motion & Standar Impeccable**:
+  - Identitas kampus **UPNVJT** (kanvas terang Alabaster, bidang struktural Hijau Zaitun Veteran `#1E3A28`/`#244732`, aksen Emas Kuningan `#B3871E`) yang berkarakter (*Cartographic Campus Atlas*), bukan template CRUD polos atau "AI slop".
+  - Menggunakan **Motion (`motion/react`)** untuk kontinuitas UI/layout React, **GSAP (`ScrollTrigger` + `@gsap/react`)** untuk koreografi pembuka & alur scroll interaktif, serta **Lenis (`lenis`)** untuk *smooth scroll* inersia yang terkontrol dan menghormati `prefers-reduced-motion`.
+  - Dibangun dengan **sistem token tema CSS terpusat** (3 preset tampilan) agar tim mudah mengganti palet warna atau tipografi dari satu tempat tanpa merombak komponen.
+- **Autentikasi & Hak Akses**: **Supabase Auth** (Google OAuth & Email/Password, verifikasi JWT di server + upsert otomatis ke tabel `users` untuk profil NIM/NPM, fakultas, kontak WA, dan peran *Mahasiswa* / *Petugas* / *Admin*), dilengkapi opsi **Dev/Demo Quick-Login** (terkontrol via `ENABLE_DEMO_AUTH`) khusus pengembangan & pengujian lokal. Penjelajahan Beranda dan Katalog tetap terbuka dalam mode baca publik sebelum masuk.
 
 ---
 
-## 1. Gambaran Umum & Konsep Inti
+## 1. Gambaran Umum & Cakupan Implementasi
 
-### Apa yang Dibangun
-**FindIt UPNVJT** terdiri atas dua ruang kerja yang saling terhubung pada data PostgreSQL yang sama:
-1. **Portal Lost & Found Kampus (Sisi Operasional / OLTP)**: Mahasiswa dan petugas kampus dapat menelusuri barang hilang maupun temuan berdasarkan gedung (GKB, FIK, FT, FEB, FISIP, Perpustakaan, Kantin, Parkiran), memfilter status, melaporkan barang baru lengkap dengan pertanyaan verifikasi rahasia, melihat *Suggested Matches* otomatis, mengajukan klaim kepemilikan, serta memantau linimasa status transparan (`Dilaporkan → Menunggu Verifikasi → Terverifikasi → Dikembalikan`).
-2. **Lab Basis Data Lanjut (Sisi Akademik / Demo Kuliah)**: Ruang eksplorasi interaktif yang menarik data langsung dari tabel PostgreSQL FindIt untuk mendemonstrasikan mekanisme internal DBMS—mulai dari Write-Ahead Logging & pemulihan transaksi (Bab 4), B+ Tree/Bitmap Indexing & rencana eksekusi `EXPLAIN ANALYZE` nyata (Bab 5–7), Data Warehouse Star Schema & OLAP Cube (Bab 13), hingga laboratorium konsep Bab 8–12.
+### Masalah yang Diselesaikan
+Di lingkungan kampus yang luas (9 gedung/zona utama), informasi barang hilang dan temuan biasanya tersebar di berbagai grup pesan sehingga cepat tenggelam, sulit dicari berdasarkan gedung, rawan diklaim oleh pihak yang tidak berhak, dan tidak memiliki catatan serah terima maupun rekap pengembalian bagi pihak kemahasiswaan/keamanan.
 
-### Target Pengguna & Pembagian Peran Tim (10 Mahasiswa)
-- **Pengguna Akhir**: Mahasiswa UPNVJT (pelapor barang hilang/penemu/pengklaim), Petugas Keamanan/Kemahasiswaan (verifikator serah terima), dan Dosen Penguji Mata Kuliah Basis Data Lanjut.
-- **Struktur Kolaborasi 10 Mahasiswa Informatika**: Arsitektur dirancang modular agar mudah dibagi rata saat presentasi & pengembangan lanjutan:
-  - *Tim 1–2 (Frontend & Sistem Tema)*: Antarmuka Portal Katalog, Form Laporan, dan Token Tema Identitas Kampus.
-  - *Tim 3–4 (OLTP & Verifikasi Klaim)*: Skema Relasional, Auto-Matching, Alur Klaim Rahasia, dan Autentikasi.
-  - *Tim 5 (Bab 4 — Recovery & Logging)*: Audit Log LSN & Simulator Crash Recovery ARIES/WAL.
-  - *Tim 6–7 (Bab 5–7 — Storage, Indexing & Optimizer)*: B-Tree/GIN Index, Visualisasi Query Tree, Cost Model Join, dan Live `EXPLAIN ANALYZE`.
-  - *Tim 8 (Bab 13 — Data Warehouse & OLAP)*: ETL Pipeline, Star Schema, dan Dashboard OLAP (`ROLLUP`/`CUBE`).
-  - *Tim 9–10 (Bab 8–12 — Distribusi, NoSQL & OODB/XML)*: Simulasi Fragmentasi per Fakultas/2PC, Polyglot Document/Graph, serta Ekspor XML/XPath.
+### Solusi yang Dibangun
+**FindIt UPNVJT** menghadirkan satu sistem terpadu di atas PostgreSQL:
+1. **Penemuan & Pencarian Terstruktur**: Mahasiswa dan petugas langsung menyaring barang hilang/temuan berdasarkan 9 lokasi resmi kampus (Gedung FIK, GKB, FT, FEB, Perpustakaan Pusat, FISIP, Kantin Pujasera, Parkiran Timur FT, Masjid Istiqomah), kategori, status, dan kata kunci.
+2. **Pencocokan & Verifikasi Anti-Klaim Palsu**: Sistem memunculkan *Suggested Matches* antara laporan `HILANG` dan `TEMUAN` yang relevan, sementara kepemilikan asli dibuktikan lewat pertanyaan verifikasi rahasia yang jawabannya hanya disimpan dalam bentuk hash di server.
+3. **Alur Status Transparan & Transaksional**: Setiap perpindahan status (`OPEN → CLAIMED → RETURNED` atau kembali `OPEN` jika klaim ditolak) dijalankan secara atomik (ACID) agar tidak terjadi klaim ganda, sekaligus tercatat otomatis di riwayat aktivitas (`item_logs`).
+4. **Pemantauan & Rekap Kampus**: Petugas dan admin dapat memantau tren kehilangan per gedung, kategori paling rawan, persentase & rata-rata durasi pengembalian per periode, memeriksa log aktivitas serah terima, dan mengunduh rekap laporan.
 
-### Nilai Utama
-Menghapus kesenjangan antara "aplikasi CRUD sederhana" dan "materi Basis Data Lanjut": setiap aksi nyata di portal (melapor barang, menyetujui klaim) langsung memicu jejak transaksi WAL, memengaruhi statistik katalog/index PostgreSQL, dan dapat ditarik ke Data Warehouse OLAP secara real-time saat demo di kelas.
+### Target Pengguna & Pembagian Peran Tim (10 Anggota)
+- **Pengguna Akhir**:
+  - **Mahasiswa & Sivitas UPNVJT**: mencari barang, membuat laporan hilang/temuan, mengajukan klaim, dan meninjau klaim atas barang yang ia temukan.
+  - **Petugas Kampus (Keamanan / Kemahasiswaan)**: memverifikasi serah terima barang pada Antrean Klaim, memantau statistik kehilangan kampus, dan mengekspor laporan rekap.
+  - **Admin Operasional**: mengelola daftar lokasi kampus, peran petugas, serta meninjau riwayat audit aktivitas.
+- **Pembagian Kerja Tim Pengembang (Berbasis Modul Implementasi)**:
+  - *Tim 1–2 (UI, Sistem Tema & Motion)*: Token tema 3 preset, komponen dasar, Beranda Showcase (Peta Sektor & alur scroll), dan responsivitas desktop/mobile.
+  - *Tim 3–4 (Katalog, Pencarian & Detail Barang)*: Halaman Katalog, filter tersegmentasi, Detail Drawer, linimasa status, dan tampilan *Suggested Matches*.
+  - *Tim 5–6 (Pelaporan, Klaim & Autentikasi)*: Form Lapor Barang, hashing verifikasi rahasia, Antrean Klaim, Supabase Auth, dan manajemen profil kampus.
+  - *Tim 7–8 (Database, Backend API & Audit Trail)*: Skema PostgreSQL Drizzle, Composite B-Tree & GIN Index, transaksi ACID, logging `item_logs`, dan adapter Vercel Serverless.
+  - *Tim 9–10 (Statistik Operasional, Ekspor, QA & Deployment)*: Dasbor Statistik & Rekap Kampus, ekspor laporan, uji keamanan/E2E, audit visual/aksesibilitas, dan deployment Vercel + Supabase.
 
 ---
 
 ## 2. Pengalaman Pengguna & Desain Visual
 
-### Alur Pengguna Utama & Pembagian Mode Permukaan (Impeccable)
-Agar web terasa berkarakter dan tidak *plain* namun tetap gesit saat dipakai operasional harian, antarmuka dibagi menurut **mode permukaan Impeccable**:
+### Alur Pengguna Utama & Mode Permukaan (Impeccable)
+Antarmuka memisahkan ritme permukaan pembuka yang berkarakter dari ruang kerja operasional yang cepat dan presisi:
 
 1. **Beranda Showcase Kampus (*Persuade + Experience Mode*)**:
-   - Pengunjung pertama kali disambut halaman pembuka berkarakter editorial kampus UPNVJT dengan *authored focal entrance* (**GSAP Timeline**), ringkasan telemetri langsung dari PostgreSQL (kasus aktif, tingkat pengembalian, total LSN tercatat), pratinjau kartu barang temuan terbaru bergaya dokumenter taktil, serta segmen *scroll-driven* (**Lenis + GSAP ScrollTrigger**) berjudul **"Anatomi Satu Laporan FindIt"** yang memvisualisasikan bagaimana satu aksi mahasiswa mengalir menembus **OLTP → WAL (Bab 4) → Index & EXPLAIN (Bab 5–7) → Star Schema OLAP (Bab 13)**.
-   - Dua jalur aksi instan tanpa hambatan: **Jelajah Katalog Kampus** atau **Buka Lab Basis Data**.
-2. **Jelajah & Pencarian Katalog (*Operate Mode*)**:
-   - Pengguna masuk ke **Portal Katalog FindIt UPNVJT** dengan 4 metrik operasional presisi (Barang Hilang Aktif, Temuan Menunggu Pemilik, Tingkat Pengembalian, Gedung Teraktif) dan bilah pencarian + filter tersegmentasi (*Semua / Hilang / Temuan*, Kategori, Gedung Kampus, Status) dengan indikator aktif *shared-element* (`motion/react` `layoutId`).
-   - Klik kartu barang bertransisi mulus membuka panel detail yang menampilkan informasi publik, foto barang `4:3`, linimasa status (diambil dari `item_logs`), daftar *Suggested Matches* (kecocokan otomatis antar laporan hilang & temuan), dan tombol **Ajukan Klaim Kepemilikan**.
+   - **First Viewport (`1440 × 900`)**: Bidang kiri menyajikan koordinat kampus Rungkut Madya, judul editorial tegas, **kolom pencarian barang aktif + pemilih 9 gedung langsung di hero**, pintasan cepat sektor gedung, serta **4 metrik operasional real-time** (*Barang Hilang Aktif*, *Temuan Menunggu Klaim*, *Tingkat Pengembalian*, *Rata-Rata Durasi Kembali*). Bidang kanan berwarna Hijau Zaitun Veteran menampilkan **Peta Sektor Kampus UPNVJT interaktif** (klik gedung menampilkan pratinjau barang temuan terbaru lengkap dengan foto `4:3`).
+   - **Laporan Terbaru Kampus**: 4 kartu foto dokumenter `4:3` terbaru dengan filter cepat (`Semua / Temuan / Hilang`) dan tautan langsung ke Katalog Lengkap.
+   - **Alur Penemuan & Verifikasi Aman (*Scroll-Scrubbed* Lenis + GSAP ScrollTrigger)**: 4 langkah operasional nyata yang bergerak selaras dengan scroll — **01 Lapor Cepat & Unggah Foto → 02 Pencocokan Otomatis (Suggested Matches) → 03 Verifikasi Pertanyaan Rahasia → 04 Serah Terima Tercatat** — sehingga pengunjung langsung memahami jaminan keamanan platform.
+   - **Cakupan Zona Kampus & Akses Cepat**: Ringkasan 9 titik lokasi kampus UPNVJT dan akses langsung ke Katalog, Form Lapor Barang, Antrean Klaim, dan Dasbor Statistik.
+2. **Katalog & Pencarian Cepat (*Operate Mode*)**:
+   - 4 ringkasan metrik operasional datar, bilah pencarian ter-debounce, serta filter tersegmentasi (*Semua / Hilang / Temuan*, Kategori, Gedung Kampus, Status) dengan indikator aktif *shared-element* (`motion/react` `layoutId`).
+   - Klik kartu membuka Detail Drawer berisi foto `4:3`, metadata publik & atribut barang (`jsonb`), linimasa riwayat status (`Dilaporkan → Menunggu Verifikasi → Terverifikasi → Dikembalikan`), daftar *Suggested Matches*, dan tombol **Ajukan Klaim Kepemilikan**.
 3. **Pelaporan & Verifikasi Klaim Aman (*Operate Mode*)**:
-   - Pengguna masuk melalui **Supabase Auth** (Google / Email) atau *Dev/Demo Quick-Login*, lalu membuka form **Lapor Barang** (Hilang/Temuan, kategori, gedung UPNVJT, waktu kejadian, deskripsi publik, atribut khusus `jsonb`, serta **pertanyaan & jawaban verifikasi rahasia** yang hanya dipakai saat pencocokan klaim dan tidak pernah diekspos ke publik).
-   - Saat pemilik mengajukan klaim, sistem mencatat bukti kepemilikan dan jawaban verifikasi dalam satu transaksi ACID PostgreSQL (`BEGIN → INSERT claim → UPDATE item status → INSERT item_logs WAL → COMMIT`). Pelapor/Petugas dapat meninjau klaim di tab **Antrean Klaim** untuk menyetujui atau menolak secara atomik dengan umpan balik konfirmasi bermakna (*delight* terukur saat serah terima selesai).
-4. **Eksplorasi Lab Basis Data Lanjut (*Operate + Interactive Explanation Mode*)**:
-   - Melalui navigasi sidebar, pengguna berpindah ke **Lab Bab 4 (WAL & Recovery)**, **Lab Bab 5–7 (Index & EXPLAIN)**, **Lab Bab 13 (DW & OLAP)**, atau **Lab Bab 8–12 (Distribusi, NoSQL & XML)**.
-   - Setiap lab menerapkan tata letak **Two-Zone Sandbox**: kanvas visual interaktif (60–70% lebar) di sisi kiri/atas dan dek kontrol langkah-demi-langkah (*Run, Step Forward, Simulate Crash, Reset, Filter Dimensi*) di sisi kanan/bawah, diperkaya animasi penjelas mekanisme DBMS (**GSAP SVG** untuk aliran paket/pohon query/ETL & **Motion** untuk perpindahan baris/state tabel).
+   - Pengguna masuk melalui **Supabase Auth** (Google / Email) atau *Dev/Demo Quick-Login*, lalu mengisi form **Lapor Barang** (Hilang/Temuan, kategori, gedung UPNVJT, waktu kejadian, foto, deskripsi publik, atribut khusus per kategori, serta **pertanyaan & jawaban verifikasi rahasia**).
+   - Pengklaim mengisi bukti kepemilikan dan menjawab pertanyaan verifikasi; sistem menyimpannya secara atomik (`BEGIN → INSERT claim → UPDATE item status = CLAIMED → INSERT item_logs → COMMIT`). Pelapor barang atau Petugas Kampus meninjau klaim di **Antrean Klaim** (melihat indikator kecocokan jawaban hasil komparasi hash di server tanpa mengekspos jawaban rahasia mentah) lalu menekan **Setujui Serah Terima** (`RETURNED`) atau **Tolak Klaim** (`OPEN`).
+4. **Dasbor Statistik, Rekap & Audit Aktivitas (*Operate Mode*)**:
+   - Halaman **Statistik & Rekap Kampus**: Menampilkan tren kasus per gedung/fakultas, distribusi per kategori, tingkat pengembalian & rata-rata durasi kembali lintas bulan/semester, filter periode & tipe barang, grafik batang komparatif, tabel rekap (`tabular-nums`), serta tombol **Unduh Laporan** (CSV/JSON/XML).
+   - Tab **Riwayat Aktivitas (`item_logs`)**: Daftar kronologis perubahan status barang & klaim yang dapat difilter berdasarkan jenis aksi, gedung, atau nomor barang untuk kebutuhan audit petugas/admin.
 
-### Identitas Visual, Standar Impeccable & Arsitektur Tema Mudah Diubah
-- **Arah Estetika**: *Editorial Academic Utility* khas UPN "Veteran" Jawa Timur — tegas, taktil, presisi, berwibawa, dan jauh dari kesan template CRUD datar ("plain") maupun "AI slop". Tetap bebas dari gradasi ungu-neon, kartu bersarang (*cards-within-cards*), garis tepi kiri tebal (`border-l-4`), titik berkedip (*pulsing dots*), dan teks header gaya kode seperti `// 01_MODULE`.
-- **Kedalaman & Karakter Permukaan (Anti-Plain)**:
-  - **Hierarki Lapisan Permukaan**: Menggunakan lapisan kanvas (`--bg-canvas`), permukaan utama (`--bg-surface`), dan lapisan neutral sekunder (`--bg-subtle`) untuk sidebar, toolbar, dan dek kontrol lab agar kedalaman ruang terbaca tanpa bergantung pada bayangan berat.
-  - **Motif Struktural Terukur**: Aksen garis arsitektural hairline presisi, grid koordinat halus khusus pada area hero showcase & kanvas diagram lab, serta skala tipografi display penuh pada halaman Beranda yang kontras dengan skala kompak (`1.125–1.2`) pada area *Operate*.
-  - **Kontrak Desain Terdokumentasi**: Disusun dan dikunci dalam `PRODUCT.md` dan `DESIGN.md` melalui workflow **Impeccable** sebelum komponen UI dibangun, lengkap dengan kelengkapan 7 state komponen interaktif (`default, hover, focus, active, disabled, loading, error`).
-- **Sistem Token Tema Terpusat (Mudah Dimodifikasi Tim)**:
-  - Seluruh tampilan dikendalikan lewat satu lapisan token CSS semantik (`--bg-canvas`, `--bg-surface`, `--bg-subtle`, `--border-hairline`, `--text-primary`, `--text-secondary`, `--brand-primary`, `--brand-primary-hover`, `--brand-accent`, `--radius-card`, `--font-display`, `--font-body`, `--font-mono`).
-  - Disediakan panel **Preset Tampilan** ringan di pengaturan tampilan (*UPNVJT Bela Negara [Default]*, *Akademik Netral*, dan *Mode Gelap Kontras Tinggi* dengan `@custom-variant dark` penuh) sekaligus terdokumentasi rapi di CSS global dan `DESIGN.md` agar tim mudah mengubah warna atau jenis huruf kapan saja.
-- **Palet Warna Default — Identitas UPNVJT (Disiplin 60-30-10)**:
-  - **60% Kanvas Netral**: Alabaster netral sejuk `#F7F8F6` (Mode Gelap: `#0F1411`).
-  - **30% Permukaan Struktural**: Putih bersih `#FFFFFF` + lapisan neutral sekunder `#EFF2EC` untuk sidebar/toolbar dengan batas hairline 1px `#E2E6E0` (Mode Gelap: `#171F1A` & `#121814` dengan batas `#27332C`).
-  - **10% Aksen Kampus**: Hijau Zaitun Veteran `#2D4F38` (primer untuk tombol utama & indikator navigasi aktif) dipadukan dengan Emas Kuningan `#B3871E` (aksen terukur untuk sorotan data, alur SVG aktif, & garis grafik).
-  - **Status Semantik Terbaca**: Hijau `#15803D` (*Dikembalikan / Commit*), Amber `#B45309` (*Menunggu Verifikasi / Active Tx*), Merah `#B91C1C` (*Hilang / Aborted-Crash*) — selalu disertai label teks eksplisit agar ramah buta warna.
-- **Tipografi & Hierarki Editorial (Aturan 2+1 Font — Non-Generik Impeccable)**:
-  - *Display & Editorial*: `Source Serif 4` (SemiBold 600 + *Italic* ekspresif untuk kata kunci utama, `text-wrap: balance` tanpa kata yatim; skala ekspresif `62px` di Beranda Showcase dan skala `rem` tetap yang ketat di permukaan *Operate*).
-  - *Teks Isi, Navigasi & Tabel*: `Public Sans` (Regular 400 / Medium 500 / SemiBold 600, 13.5px–16.5px, panjang baris prose 65–75ch, kejelasan setingkat standar instansi publik).
-  - *Angka, SQL, LSN, Koordinat & EXPLAIN Plan*: `JetBrains Mono` dengan `tabular-nums` (`tnum`) agar seluruh angka biaya I/O, durasi milidetik, nomor LSN, dan tabel OLAP sejajar sempurna secara vertikal.
+### Identitas Visual, Standar Impeccable & Sistem Tema Terpusat
+- **Arah Estetika**: *Cartographic Campus Atlas* khas UPN "Veteran" Jawa Timur — tegas, taktil, akademis, bersih, dan jauh dari kesan template CRUD datar maupun "AI slop". Bebas gradasi neon, kartu bersarang (*cards-within-cards*), garis tepi kiri tebal (`border-l-4`), titik berkedip (*pulsing dots*), dan header gaya kode seperti `// 01_MODULE`.
+- **Hierarki 3 Lapisan Permukaan**: Kanvas utama (`--bg-canvas`), permukaan konten (`--bg-surface`), dan lapisan neutral sekunder (`--bg-subtle`) untuk sidebar/toolbar, dipadukan bidang struktural Hijau Zaitun (`--bg-ink-slab`) pada area Peta Sektor & alur verifikasi.
+- **Sistem Token Tema CSS Terpusat (`src/styles/tokens.css`)**:
+  - Seluruh warna, radius, dan font dikendalikan lewat variabel CSS semantik (`--bg-canvas`, `--bg-surface`, `--bg-subtle`, `--bg-ink-slab`, `--border-hairline`, `--text-primary`, `--text-secondary`, `--brand-primary`, `--brand-accent`, `--status-*`, `--font-*`).
+  - Menyediakan **3 Preset Tampilan** siap ganti di Top Bar/pengaturan: *UPNVJT Bela Negara [Default]*, *Akademik Netral*, dan *Mode Gelap Kontras Tinggi* (`@custom-variant dark`).
+- **Palet Default — Identitas UPNVJT (Disiplin 60-30-10)**:
+  - **60% Kanvas Netral**: Mineral Alabaster `#F4F5F0` (Mode Gelap: `#0E1410`).
+  - **30% Permukaan Struktural**: Putih `#FFFFFF` + lapisan neutral sekunder `#EAECE4` dengan garis hairline 1px `#D7DCD2` (Mode Gelap: `#161F1A` & `#111914`, batas `#26342B`).
+  - **10% Aksen Kampus**: Hijau Zaitun Veteran `#244732` / `#1E3A28` (primer & bidang struktural) dipadukan Emas Kuningan `#B3871E` / `#D4A73C` (sorotan data, pin sektor aktif, dan indikator fokus).
+  - **Status Semantik Terbaca (WCAG AA)**: Hijau `#15803D` (*Temuan / Dikembalikan*), Amber `#9A4407` (*Menunggu Verifikasi*), Merah `#B91C1C` (*Hilang / Ditolak*) — selalu disertai label teks eksplisit agar ramah buta warna.
+- **Tipografi Editorial 2+1**:
+  - *Display & Editorial*: `Source Serif 4` (SemiBold 600 + *Italic* ekspresif untuk penekanan kata kunci pada Beranda; skala kompak tetap pada halaman *Operate*).
+  - *Teks Isi, Navigasi & Tabel*: `Public Sans` (Regular 400 / Medium 500 / SemiBold 600, 13.5px–16.5px, panjang baris prose 65–75ch).
+  - *Angka, Kode Gedung, Timestamp & Rekap Tabel*: `JetBrains Mono` dengan `tabular-nums` (`tnum`) agar seluruh metrik, kode lokasi (`FIK-01`), dan tabel statistik sejajar vertikal.
 - **Tata Letak & Disiplin Zero-Pill**:
-  - Struktur *Desktop Workspace* (baseline 1440px, responsif struktural ke mobile dengan batas elemen sticky ≤15% tinggi layar): Sidebar navigasi kiri (`256px`) memisahkan grup **Beranda**, **Portal Kampus**, dan **Lab Basis Data**, dipadukan dengan Top Bar bersih 3 zona (Breadcrumb kontekstual · Status Akun & Preset Tema · 1 tombol CTA utama `Lapor Barang`).
-  - **Zero-Pill Metadata**: Kategori, nama gedung, waktu kejadian, dan jumlah baris ditampilkan sebagai teks tenang dengan pemisah tipografi `·` atau `/` (contoh: `Elektronik · Gedung FIK · 2 jam lalu`), bukan tumpukan kapsul/pill warna-warni.
-- **Aset Visual**: Foto ilustratif barang temuan/hilang kampus (KTM/dompet, charger laptop, tumbler, kunci motor, kacamata) akan dibuat dengan rasio `4:3` bergaya fotografi dokumenter rapi di permukaan meja kampus, lengkap dengan container fallback agar tidak pernah muncul gambar rusak.
+  - *Navigasi Utama Top Rail (`72px`, mobile sticky `<= 56px`)*: Konsisten di seluruh halaman utama dengan 4 tautan inti (**Beranda · Katalog Barang · Antrean Klaim · Tentang Kami**), status akun / tombol **Masuk** (atau tautan **Profil** saat login), pemilih 3 preset tema, dan 1 CTA utama **`+ Lapor Barang`**.
+  - *Ruang Kerja Operasional (`/katalog`, `/lapor`, `/klaim`, `/profil`, `/statistik`)*: Menjaga kontinuitas identitas visual *Cartographic Campus Atlas* (kanvas `#F4F5F0`, kartu `#FFFFFF` dengan border hairline `#D7DCD2`, radius `6px`, input bersih, tombol primer Hijau Zaitun `#244732`), serta rute operasional `/statistik` bagi Petugas/Admin untuk memantau statistik kampus dan riwayat audit.
+  - **Zero-Pill Metadata**: Kategori, gedung, dan waktu tampil sebagai teks tenang dengan pemisah tipografi `·` (contoh: `Elektronik · Gedung FIK · 2 jam lalu`), bukan tumpukan pill warna-warni.
+- **Aset Foto**: Foto barang kampus rasio ketat `4:3` bergaya fotografi dokumenter rapi di meja kampus, lengkap dengan container fallback arsitektural agar tidak pernah muncul gambar rusak.
 
-### Tesis Gerakan & Smooth Scroll (`Motion` + `GSAP` + `Lenis` · Standar Impeccable)
-Gerakan dirancang untuk **menjelaskan state, hubungan spasial, dan mekanisme DBMS** serta menghadirkan satu momen koreografi yang bermakna—bukan dekorasi acak yang memperlambat pengguna:
+### Strategi Motion & Smooth Scroll (`Motion` + `GSAP` + `Lenis`)
+Gerakan dipakai untuk memperjelas transisi state, relasi spasial, dan alur kerja produk tanpa memperlambat tugas operasional:
 
-- **Pembagian Peran Library (Tanpa Tumpang Tindih)**:
-  1. **Motion (`motion/react`) — Kontinuitas UI & State React**:
-     - *Shared-element* (`layoutId`) untuk indikator tab aktif, filter tersegmentasi, dan item sidebar aktif.
-     - `AnimatePresence` + `layout` untuk transisi halus daftar katalog saat difilter (dengan *stagger* pendek berbatas durasi total saat daftar muncul), pembukaan drawer/panel detail barang, toast notifikasi, serta perpindahan baris & sorotan status di **Lab Bab 4 (ARIES)** dan **Lab Bab 13 (OLAP Pivot/Grafik)**.
-  2. **GSAP (`gsap` + `ScrollTrigger` + `@gsap/react` `useGSAP`) — Koreografi Focal & Diagram SVG DBMS**:
-     - *Authored focal entrance* (`500–800ms`) pada Beranda Showcase (masked headline reveal + masuknya kartu unggulan + telemetri).
-     - Segmen *scroll-scrubbed* **"Anatomi Transaksi FindIt"** (menggerakkan visual paket data dari OLTP ke WAL, Index, dan Star Schema mengikuti progres scroll).
-     - Animasi jalur & node SVG pada **Query Tree & B+ Tree (Bab 5–7)**, **aliran ETL Star Schema (Bab 13)**, **paket protokol 2PC (Bab 8–9)**, dan **cincin Consistent Hashing (Bab 10–11)**.
-  3. **Lenis (`lenis`) — Smooth Scroll Terkontrol**:
-     - Mengelola inersia scroll halus di dokumen utama dan disinkronkan langsung ke `GSAP ScrollTrigger` via `gsap.ticker`.
-     - Kontainer scroll internal yang padat (tabel `item_logs`, hasil `EXPLAIN` JSON, tabel pivot OLAP, drawer, modal) wajib memakai atribut `data-lenis-prevent` agar scroll data tetap presisi dan responsif.
-- **Disiplin Timing, Kurva & Hover (Impeccable `animate.md`)**:
-  - `100–150ms` untuk umpan balik instan (klik, toggle, validasi).
-  - `150–300ms` untuk transisi state rutin di permukaan *Operate* (pengguna tidak pernah disuruh menunggu koreografi saat melapor atau memfilter barang).
-  - `300–500ms` untuk perubahan layout, drawer, atau pergantian view.
-  - `500–800ms` khusus untuk *authored focal entrance* di Beranda Showcase.
-  - *Exit* selalu lebih cepat dari *entrance*; kurva utama menggunakan deselerasi alami `cubic-bezier(0.16, 1, 0.3, 1)` tanpa *bounce/elastic* refleks.
-  - **Aturan Hover Anti-Flicker**: Elemen luar tetap diam agar hitbox pointer stabil; hanya lapisan anak di dalam (`.card:hover .card-surface { transform: translateY(-2px); }`) yang bergerak.
-- **Aksesibilitas, Fallback & Verifikasi Motion**:
-  - Konten selalu terlihat secara default (tidak tersembunyi permanen jika skrip gagal).
-  - Dukungan penuh `prefers-reduced-motion`: `<MotionConfig reducedMotion="user">`, `gsap.matchMedia()`, dan penonaktifan otomatis Lenis saat *reduced motion* aktif — gerakan spasial dikurangi/dihapus, tetapi transisi warna dan opacity yang menandakan perubahan state tetap terbaca.
-  - Setiap tabel dan panel lab memiliki empat kondisi lengkap (*Populated*, *Empty State* dengan ajakan aksi, *Skeleton Loading* seukuran baris tabel, serta *Inline Error Banner*, tanpa `window.alert`).
-  - Semua interaksi kunci diverifikasi di browser nyata menggunakan `impeccable shot` (desktop & mobile) dan `impeccable motion-capture` (mode normal & `reduced-motion`).
+- **Pembagian Peran Library**:
+  1. **Motion (`motion/react`)**: Kontinuitas UI React — *shared-element* (`layoutId`) untuk tab/filter/sidebar aktif, `AnimatePresence` saat penyaringan katalog, pembukaan Detail Drawer/modal klaim, toast konfirmasi, serta transisi grafik statistik.
+  2. **GSAP (`gsap` + `ScrollTrigger` + `@gsap/react`)**: *Authored focal entrance* Beranda (`500–800ms`), segmen *scroll-scrubbed* **"Alur Penemuan & Verifikasi Aman"**, dan sorotan transisi pada Peta Sektor Kampus.
+  3. **Lenis (`lenis`)**: *Smooth scroll* dokumen utama tersinkron ke `GSAP ScrollTrigger` via `gsap.ticker`. Seluruh kontainer scroll internal (tabel rekap, tabel riwayat aktivitas, Detail Drawer, modal) wajib memakai `data-lenis-prevent`.
+- **Disiplin Timing, Hover & Aksesibilitas**:
+  - `100–150ms` umpan balik instan; `150–300ms` transisi rutin *Operate*; `300–500ms` drawer/overlay; `500–800ms` focal entrance Beranda; kurva `cubic-bezier(0.16, 1, 0.3, 1)` tanpa *bounce* refleks.
+  - **Hover Anti-Flicker**: Wadah luar tetap diam, lapisan anak bergerak (`.card-interactive:hover .card-surface { transform: translateY(-2px); }`).
+  - **Fallback & Reduced Motion**: Konten selalu terlihat default bila skrip gagal; `<MotionConfig reducedMotion="user">`, `gsap.matchMedia()`, dan nonaktif otomatis Lenis saat `prefers-reduced-motion: reduce`.
+  - **4 Kondisi Halaman & 7 State Kontrol**: Setiap daftar/tabel menyediakan *Populated*, *Empty State* yang membimbing aksi, *Skeleton Loading*, dan *Inline Error Banner* (tanpa `window.alert`).
 
 ---
 
 ## 3. Keputusan Produk & Trade-Off Utama
 
-### Keputusan 1: PostgreSQL Nyata (Supabase) untuk OLTP + Bab 4, 5–7, 13 & Simulasi Terikat Data untuk Bab 8–12
-- **Pendekatan Terpilih**: Menggunakan **Supabase PostgreSQL (Drizzle ORM)** yang terhubung ke backend **Vercel Serverless Functions** untuk menjalankan seluruh transaksi FindIt, audit WAL `item_logs`, indeks nyata + `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`, serta tabel Star Schema + Analytical SQL (`ROLLUP`, `CUBE`, `GROUPING SETS`). Sementara konsep lintas-engine (Consistent Hashing, Cypher Graph/MongoDB Document, Fragmentasi Node & 2PC, XPath/XML) dijalankan oleh modul transformasi & simulator interaktif yang membaca dataset nyata dari PostgreSQL FindIt.
-- **Alasan**: Sesuai persis dengan materi slide Dr. Ani Dijah yang memang memakai PostgreSQL untuk Bab 7 (`EXPLAIN`/`ANALYZE`), Bab 12 (`SQL/XML` & `INHERITS`), dan Bab 13 (`ROLLUP`/`CUBE`), sangat mudah di-deploy gratis/murah bersama Vercel, dan menghindari beban operasional banyak cluster database terpisah.
-- **Alternatif yang Dipertimbangkan**: Menyediakan banyak mesin database terpisah (MongoDB + Neo4j + Cassandra + Postgres) akan terlalu rumit untuk lingkungan prototipe kuliah dan rawan gagal saat demo.
+### Keputusan 1: Satu Mesin PostgreSQL (Supabase) + Vercel Serverless
+- **Pendekatan Terpilih**: Menggunakan **Supabase PostgreSQL (Drizzle ORM)** untuk seluruh data operasional, indeks pencarian, audit log aktivitas, dan agregasi statistik kampus, disajikan melalui **Vercel Serverless Functions (`/api/*`)** bersama frontend SPA React 19 + Vite di Edge CDN.
+- **Alasan**: Arsitektur ringkas, biaya operasional rendah, mudah di-deploy dan dikelola tim mahasiswa, serta mendukung transaksi ACID dan agregasi SQL yang cepat tanpa perlu memelihara banyak layanan database terpisah.
+- **Alternatif yang Dipertimbangkan**: Memisahkan mesin pencarian/analitik ke layanan tambahan (seperti Elasticsearch atau database NoSQL terpisah) menambah kompleksitas infrastruktur yang belum dibutuhkan untuk skala satu kampus.
 
-### Keputusan 2: Isolasi Query Lab Aman (Whitelisted Preset & Parameterized Drizzle — Kompatibel Supabase Pooler)
-- **Pendekatan Terpilih**: Seluruh operasi CRUD portal memakai API type-safe Drizzle ORM. Untuk **Lab Bab 5–7 (`EXPLAIN ANALYZE`)** dan **Lab Bab 13 (OLAP Cube)**, pengguna memilih skenario query, filter gedung/kategori, mode index (dengan/tanpa index scan melalui `SET LOCAL enable_indexscan = off` di dalam transaksi `BEGIN READ ONLY ... ROLLBACK` agar 100% aman pada Supabase Supavisor Transaction Pooler maupun koneksi langsung), serta dimensi OLAP (`ROLLUP`/`CUBE`/`GROUPING SETS`) yang dipetakan ke query terparameterisasi di server.
-- **Alasan**: Menghindari risiko SQL Injection dari input SQL mentah sekaligus menjaga kompatibilitas penuh dengan pooling serverless Vercel + Supabase sambil tetap menghasilkan *execution plan*, *actual time*, *shared buffer hits*, dan hasil agregasi OLAP asli dari engine PostgreSQL.
-- **Alternatif yang Dipertimbangkan**: Kotak input SQL bebas ke database produksi terlalu berisiko merusak skema atau mengekspos data rahasia klaim.
+### Keputusan 2: Privasi Verifikasi Kepemilikan (Anti-Klaim Palsu)
+- **Pendekatan Terpilih**: Memisahkan `deskripsi_publik` (tampil di katalog) dari `pertanyaan_verifikasi` dan `jawaban_rahasia` (di-hash dengan SHA-256 + salt di server dan tidak pernah dikirim pada endpoint katalog publik). Saat pengklaim menjawab, server membandingkan kecocokan secara aman dan menampilkan indikator hasil kepada pelapor/petugas di Antrean Klaim.
+- **Alasan**: Mencegah penyalahgunaan informasi barang hilang untuk klaim palsu sekaligus memenuhi prinsip perlindungan data pribadi (UU PDP No. 27/2022).
 
-### Keputusan 3: Privasi Data Verifikasi Barang (Anti-Klaim Palsu)
-- **Pendekatan Terpilih**: Setiap laporan temuan memisahkan `deskripsi_publik` (tampil di katalog) dari `pertanyaan_verifikasi` dan `jawaban_rahasia` (disimpan ter-hash / terisolasi di server, tidak pernah dikirim pada endpoint daftar katalog publik). Pengklaim harus menjawab pertanyaan verifikasi dan melampirkan deskripsi bukti sebelum pelapor/petugas menyetujui serah terima.
-- **Alasan**: Menjaga keaslian kepemilikan barang kampus sesuai usulan awal tim, serta selaras dengan prinsip tata kelola privasi data (UU PDP No. 27/2022 di Bab 11).
+### Keputusan 3: Transaksi ACID & Pencegahan Klaim Ganda
+- **Pendekatan Terpilih**: Operasi pembuatan laporan, pengajuan klaim, serta persetujuan/penolakan serah terima dibungkus transaksi database atomik bersama pencatatan ke `item_logs`. Validasi hak akses memastikan hanya pelapor barang terkait, Petugas, atau Admin yang dapat menyetujui/menolak klaim.
+- **Alasan**: Menjamin konsistensi status barang (`OPEN` / `CLAIMED` / `RETURNED`) ketika beberapa pengguna mengakses barang yang sama secara bersamaan.
 
-### Keputusan 4: Desain Modular Berbasis Token Semantik & Kontrak Impeccable
-- **Pendekatan Terpilih**: Semua properti visual (warna kampus, permukaan, radius, ukuran font, spacing) didefinisikan di satu lapisan variabel CSS semantik yang terdokumentasi dalam `PRODUCT.md` dan `DESIGN.md`, dan komponen UI dipisahkan per domain (Beranda Showcase, Portal OLTP, serta masing-masing Modul Lab).
-- **Alasan**: Memenuhi kebutuhan agar desain mudah diubah oleh anggota tim di kemudian hari tanpa risiko kontras rusak atau gaya belang antarhalaman, sekaligus menjaga standar kualitas *Impeccable* di setiap iterasi.
+### Keputusan 4: Supabase Auth + Opsi Demo Quick-Login Terkontrol
+- **Pendekatan Terpilih**: Memakai **Supabase Auth** (Google OAuth / Email) sebagai autentikasi utama yang langsung terintegrasi dengan proyek database Supabase, disertai opsi *Dev/Demo Quick-Login* berbasis token HMAC yang dapat dinyalakan/dimatikan lewat variabel lingkungan `ENABLE_DEMO_AUTH`.
+- **Alasan**: Satu vendor untuk database & autentikasi mempercepat deployment Vercel, sementara mode demo lokal memungkinkan seluruh anggota tim menguji peran *Mahasiswa* dan *Petugas* tanpa hambatan konfigurasi OAuth.
 
-### Keputusan 5: Strategi Motion & Smooth Scroll Terukur (`Motion` + `GSAP` + `Lenis`)
-- **Pendekatan Terpilih**: Menggunakan **Motion (`motion/react`)** khusus untuk transisi state React, *shared-element* (`layoutId`), dan keluar-masuk panel; **GSAP (`gsap` + `ScrollTrigger` + `@gsap/react`)** khusus untuk koreografi pembuka Beranda Showcase, *scroll-scrubbed* arsitektur, dan animasi diagram SVG DBMS; serta **Lenis (`lenis`)** untuk *smooth scroll* halaman utama dengan isolasi `data-lenis-prevent` pada tabel/modal dan nonaktif otomatis pada `prefers-reduced-motion: reduce`.
-- **Alasan**: Menghilangkan kesan web statis/*plain* dengan animasi yang bermakna dan menjelaskan proses basis data, tanpa membebani performa atau memperlambat pekerjaan operasional di mode *Operate*.
-- **Alternatif yang Dipertimbangkan**: Hanya memakai transisi CSS polos terlalu kaku untuk visualisasi pohon query/ARIES/2PC dan transisi *shared-element*; sebaliknya, memakai satu library untuk semuanya (atau memasang parallax berlebihan di halaman tabel) berisiko bentrok dengan scroll tabel dan menurunkan keterbacaan.
+### Keputusan 5: Sistem Token Semantik & Strategi Motion Terukur
+- **Pendekatan Terpilih**: Memusatkan seluruh token warna/tipografi di `src/styles/tokens.css` (3 preset) serta membagi peran `Motion` (UI state), `GSAP` (Beranda & scroll choreography), dan `Lenis` (smooth scroll dengan `data-lenis-prevent`).
+- **Alasan**: Memberikan tampilan modern yang tidak datar (*plain*) namun tetap ringan, mudah dimodifikasi tim, dan tidak mengganggu kecepatan kerja di halaman operasional.
 
 ---
 
-## 4. Arsitektur Teknis & Strategi Data *(Referensi Teknis)*
+## 4. Arsitektur Teknis & Strategi Data
 
-### Diagram Arsitektur Sistem & Hierarki Komponen
+### Diagram Arsitektur Sistem
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │                 VERCEL EDGE CDN — KLIEN WEB (React 19 + Vite + TW v4)        │
 │  ┌──────────────────────┐   ┌─────────────────────────────────────────────┐  │
-│  │  Impeccable System   │   │  Motion & Smooth Scroll Engine              │  │
-│  │  PRODUCT + DESIGN.md │   │  • Motion (layoutId, AnimatePresence)       │  │
-│  │  FigCraft Comp-First │   │  • GSAP + ScrollTrigger (Focal & SVG DBMS)  │  │
-│  │  Token Tema (3 Mode) │   │  • Lenis (Smooth Scroll + Reduced-Motion)   │  │
-│  └──────────────────────┘   └──────────────────────┬──────────────────────┘  │
+│  │  Sistem Desain       │   │  Motion & Smooth Scroll Engine              │  │
+│  │  Token Tema (3 Mode) │   │  • Motion (layoutId, AnimatePresence)       │  │
+│  │  Komponen Anti-Slop  │   │  • GSAP + ScrollTrigger (Hero & Alur Scroll)│  │
+│  └──────────────────────┘   │  • Lenis (Smooth Scroll + Reduced-Motion)   │  │
+│                             └──────────────────────┬──────────────────────┘  │
 │  ┌──────────────────────┐   ┌──────────────────────▼──────────────────────┐  │
 │  │  Auth Context        │   │              Viewport Utama                 │  │
 │  │  Supabase Auth /     │   │  ┌───────────────────────────────────────┐  │  │
-│  │  Dev Demo Switch     │   │  │ Beranda Showcase (Persuade/Experience)│  │  │
-│  │  Bearer JWT Token    │   │  │ • Focal Entrance + Live Telemetry     │  │  │
-│  └──────────┬───────────┘   │  │ • Scroll-Scrubbed Anatomi Transaksi   │  │  │
+│  │  Demo Switch (Dev)   │   │  │ Beranda Showcase (Persuade/Experience)│  │  │
+│  │  Bearer JWT Token    │   │  │ • Search Hero + Peta Sektor UPNVJT    │  │  │
+│  └──────────┬───────────┘   │  │ • Laporan Terbaru + Alur Verifikasi   │  │  │
 │  ┌──────────▼───────────┐   │  └───────────────────────────────────────┘  │  │
-│  │  Sidebar & Top Bar   │──▶│  ┌───────────────────────────────────────┐  │  │
-│  │  • Beranda Showcase  │   │  │ Portal Operasional FindIt (Operate)   │  │  │
-│  │  • Portal Kampus     │   │  │ • Filter Gedung/Kategori & Search     │  │  │
-│  │    - Katalog & Match │   │  │ • Detail Barang + Auto-Match + Klaim  │  │  │
-│  │    - Lapor Barang    │   │  └───────────────────────────────────────┘  │  │
-│  │    - Antrean Klaim   │   │  ┌───────────────────────────────────────┐  │  │
-│  │  • Lab Basis Data    │   │  │ Lab Interaktif Basis Data (2-Zone)    │  │  │
-│  │    - Bab 4: WAL/Log  │   │  │ • Bab 4: Audit LSN + Simulasi ARIES   │  │  │
-│  │    - Bab 5-7: Index  │   │  │ • Bab 5-7: Live EXPLAIN + Query Tree  │  │  │
-│  │    - Bab 13: DW/OLAP │   │  │ • Bab 13: ETL + Star Schema + Cube    │  │  │
-│  │    - Bab 8-12: Extra │   │  │ • Bab 8-12: Shard/2PC, NoSQL, XML     │  │  │
-│  └──────────────────────┘   │  └───────────────────────────────────────┘  │  │
+│  │  Navigasi & Shell    │──▶│  ┌───────────────────────────────────────┐  │  │
+│  │  • Beranda           │   │  │ Portal Operasional FindIt (Operate)   │  │  │
+│  │  • Portal Kampus     │   │  │ • Katalog, Filter & Detail Drawer     │  │  │
+│  │    - Katalog & Match │   │  │ • Form Lapor + Suggested Matches      │  │  │
+│  │    - Lapor Barang    │   │  │ • Pengajuan & Antrean Verifikasi Klaim│  │  │
+│  │    - Antrean Klaim   │   │  └───────────────────────────────────────┘  │  │
+│  │  • Operasional       │   │  ┌───────────────────────────────────────┐  │  │
+│  │    - Statistik       │   │  │ Dasbor Statistik & Audit Operasional  │  │  │
+│  │    - Riwayat Audit   │   │  │ • Tren Gedung/Kategori/Periode        │  │  │
+│  └──────────────────────┘   │  │ • Log Aktivitas & Ekspor Laporan      │  │  │
+│                             │  └───────────────────────────────────────┘  │  │
 └─────────────────────────────┴──────────────────────┬──────────────────────┴──┘
                                                      │ REST API (/api/*)
 ┌────────────────────────────────────────────────────▼─────────────────────────┐
 │             VERCEL SERVERLESS FUNCTIONS (api/index.ts · Express)             │
 │               (Lokal: Express Dev Server + Vite Proxy /api)                  │
 │  ┌──────────────────────┐  ┌──────────────────────┐  ┌────────────────────┐  │
-│  │ Middleware Auth      │  │ Router Portal OLTP   │  │ Router Lab DBMS    │  │
-│  │ Verifikasi JWT       │  │ • CRUD Items & Match │  │ • Audit WAL & Tx   │  │
-│  │ Supabase Auth (+     │  │ • Klaim Transaksional│  │ • Live EXPLAIN Plan│  │
-│  │ Demo Guard) + Upsert │  │ • Verifikasi Rahasia │  │ • ETL & OLAP SQL   │  │
-│  └──────────┬───────────┘  └──────────┬───────────┘  │ • Export XML/NoSQL │  │
+│  │ Middleware Auth      │  │ Router Portal OLTP   │  │ Router Analitik    │  │
+│  │ Verifikasi JWT       │  │ • CRUD Items & Match │  │ • Statistik Kampus │  │
+│  │ Supabase Auth (+     │  │ • Klaim Transaksional│  │ • Rekap Periode    │  │
+│  │ Demo Guard) + Upsert │  │ • Verifikasi Rahasia │  │ • Riwayat Audit    │  │
+│  └──────────┬───────────┘  └──────────┬───────────┘  │ • Ekspor Laporan   │  │
 │             └─────────────────────────┼──────────────┴─────────┬──────────┘  │
 │                                       ▼                        ▼             │
 │               ┌───────────────────────────────────────────────────┐          │
@@ -199,52 +188,49 @@ Gerakan dirancang untuk **menjelaskan state, hubungan spasial, dan mekanisme DBM
 ┌────────────────────────────────────────▼─────────────────────────────────────┐
 │                          SUPABASE — POSTGRESQL & AUTH                        │
 │  ┌────────────────────────────────────┐  ┌────────────────────────────────┐  │
-│  │ Skema OLTP & Recovery (Bab 4-7)    │  │ Skema Data Warehouse (Bab 13)  │  │
-│  │ • users, locations, items, claims  │  │ • dim_waktu, dim_lokasi (SCD2) │  │
-│  │ • item_logs (WAL LSN, TxID, Op)    │  │ • dim_kategori                 │  │
-│  │ • B-Tree Composite & GIN Indexes   │  │ • fact_lost_found              │  │
+│  │ Tabel Operasional Inti             │  │ Tabel Rekap & Analitik         │  │
+│  │ • users, locations, items, claims  │  │ • Ringkasan periode & lokasi   │  │
+│  │ • item_logs (audit aktivitas)      │  │ • Agregasi tren pengembalian   │  │
+│  │ • Composite B-Tree & GIN Indexes   │  │ • Data ekspor laporan kampus   │  │
 │  └────────────────────────────────────┘  └────────────────────────────────┘  │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Model Data & Strategi Penyimpanan
-1. **Entitas OLTP Inti (PostgreSQL via Drizzle ORM)**:
-   - **`users`**: `id`, `uid` (Supabase Auth User UUID unik), `nama`, `npm_nim`, `email_kampus`, `no_wa`, `fakultas`, `role` (`MAHASISWA` | `PETUGAS` | `ADMIN`), `created_at`.
-   - **`locations`**: `id`, `kode_gedung`, `nama_gedung` (contoh: *Gedung FIK — Rungkut Madya*, *Gedung Kuliah Bersama (GKB)*, *Perpustakaan Pusat*, *Kantin Pujasera*, *Parkiran FT*, *Gedung FEB*, *Masjid Istiqomah*), `fakultas_zona`.
-   - **`items`**: `id`, `reporter_id` → `users.id`, `location_id` → `locations.id`, `tipe` (`HILANG` | `TEMUAN`), `nama_barang`, `kategori` (`Elektronik` | `Dokumen/KTM` | `Kunci` | `Dompet/Tas` | `Aksesoris` | `Buku/ATK`), `deskripsi_publik`, `pertanyaan_verifikasi`, `jawaban_rahasia_hash`, `atribut_khusus` (`jsonb` untuk variasi properti per kategori seperti merk/warna/seri — jembatan konsep semi-terstruktur), `waktu_kejadian`, `foto_url`, `status` (`OPEN` | `MATCHED` | `CLAIMED` | `RETURNED`), `created_at`.
+### Model Data & Indeks PostgreSQL
+1. **Entitas Operasional Inti (Drizzle ORM)**:
+   - **`users`**: `id`, `uid` (Supabase Auth User UUID unik), `nama`, `npm_nim`, `email_kampus`, `jenis_kelamin`, `no_wa`, `fakultas`, `role` (`MAHASISWA` | `PETUGAS` | `ADMIN`), `created_at`.
+   - **`locations`**: `id`, `kode_gedung` (`FIK-01` s.d. `MASJID-09`), `nama_gedung`, `fakultas_zona`.
+   - **`items`**: `id`, `reporter_id` → `users.id`, `location_id` → `locations.id`, `tipe` (`HILANG` | `TEMUAN`), `nama_barang`, `kategori` (`Elektronik` | `Dokumen/KTM` | `Kunci` | `Dompet/Tas` | `Aksesoris` | `Buku/ATK`), `deskripsi_publik`, `pertanyaan_verifikasi`, `jawaban_rahasia_hash`, `atribut_khusus` (`jsonb` untuk variasi detail barang seperti merek/warna/seri), `waktu_kejadian`, `foto_url`, `status` (`OPEN` | `MATCHED` | `CLAIMED` | `RETURNED`), `created_at`.
    - **`claims`**: `id`, `item_id` → `items.id`, `claimant_id` → `users.id`, `bukti_kepemilikan`, `jawaban_verifikasi_user`, `catatan_petugas`, `status_klaim` (`PENDING` | `APPROVED` | `REJECTED`), `created_at`, `resolved_at`.
-   - **`item_logs` (Audit Trail + Sumber WAL Bab 4)**: `id`, `lsn` (Log Sequence Number berurutan), `tx_id`, `op_type` (`BEGIN` | `UPDATE` | `COMMIT` | `ABORT` | `CHECKPOINT` | `CLR`), `item_id` → `items.id`, `actor_id` → `users.id`, `status_sebelum`, `status_sesudah`, `catatan`, `created_at`.
-2. **Indeks PostgreSQL Nyata (Bab 5–7)**:
-   - Composite B-Tree Index pada `(tipe, status, kategori)` untuk penyaringan katalog cepat.
-   - B-Tree Index pada `(location_id, waktu_kejadian DESC)` untuk pencarian per gedung dan pengurutan linimasa.
-   - Index pada `claims(item_id, status_klaim)` dan `item_logs(item_id, lsn)`.
-   - Statistik katalog (`pg_stats` / `pg_class`) diekspos secara terkurasi di Lab Bab 7 untuk menampilkan jumlah baris (`n_r`), jumlah halaman/blok (`b_r`), dan kardinalitas nilai unik (`V(A, r)`).
-3. **Skema Bintang Data Warehouse (Bab 13)**:
-   - **`dim_waktu`**: `date_key`, `tanggal`, `bulan`, `nama_bulan`, `kuartal`, `tahun`, `semester_akademik`.
-   - **`dim_lokasi`**: `location_key`, `location_id`, `kode_gedung`, `nama_gedung`, `fakultas_zona`, `versi_scd`, `is_current` (mendemonstrasikan *Slowly Changing Dimension Type 2*).
-   - **`dim_kategori`**: `category_key`, `nama_kategori`, `tingkat_urgensi`.
-   - **`fact_lost_found`**: `fact_id`, `item_id`, `date_key`, `location_key`, `category_key`, `tipe`, `jumlah_kasus`, `is_returned` (0/1), `durasi_kembali_jam`.
-   - Dataset awal (*seed data*) yang kaya dan realistis (ratusan catatan historis kampus UPNVJT lintas semester & gedung) disiapkan agar perbandingan biaya *Seq Scan vs Index Scan* serta agregasi OLAP `ROLLUP`/`CUBE` terlihat signifikan dan bermakna saat demo.
+   - **`item_logs` (Audit Trail Aktivitas)**: `id`, `tx_id`, `op_type`, `item_id` → `items.id`, `actor_id` → `users.id`, `status_sebelum`, `status_sesudah`, `catatan`, `created_at`.
+2. **Indeks Performa PostgreSQL**:
+   - Composite B-Tree Index pada `items(tipe, status, kategori)` untuk penyaringan katalog cepat.
+   - B-Tree Index pada `items(location_id, waktu_kejadian DESC)` untuk pencarian per gedung dan pengurutan linimasa terbaru.
+   - GIN Index pada `items(atribut_khusus)` untuk pencarian atribut spesifik barang.
+   - Index pada `claims(item_id, status_klaim)` dan `item_logs(item_id, created_at DESC)` untuk percepatan Antrean Klaim dan linimasa barang.
+3. **Lapisan Agregasi & Pelaporan Operasional**:
+   - Query agregasi PostgreSQL terparameterisasi (serta tabel ringkasan/dimensi pendukung bila diperlukan untuk pelaporan volume besar) untuk menghitung total kasus, rasio pengembalian, dan rata-rata durasi kembali per gedung, kategori, dan periode bulan/semester.
+   - Dataset awal (*seed data*) realistis lintas 9 gedung dan beberapa periode disiapkan untuk pengujian performa pencarian, pencocokan otomatis, dan tampilan dasbor statistik.
 
-### Pemetaan Komponen Interaktif & Perubahan State
-- **Katalog & Pencarian**: Filter tersegmentasi (Tipe, Kategori, Gedung, Status) + input pencarian memicu fetch terparameterisasi ke `/api/items`; hasil memperbarui grid barang dan panel *Suggested Matches* (algoritma pencocokan kategori + gedung + kemiripan kata kunci antara `HILANG` dan `TEMUAN`).
-- **Form Lapor Barang**: Validasi klien & server (judul, kategori, lokasi, deskripsi publik, pertanyaan & jawaban verifikasi) mengirim `POST /api/items` (terautentikasi); server menjalankan transaksi ACID untuk menyimpan barang + mencatat log WAL (`BEGIN`, `UPDATE`, `COMMIT`) di `item_logs` lalu memperbarui katalog dan menampilkan toast sukses.
-- **Alur Klaim & Verifikasi**: Pengguna mengajukan klaim via `POST /api/items/:id/claims` (status barang berubah ke `CLAIMED` secara atomik dengan pencatatan LSN). Pelapor/Petugas di panel **Antrean Klaim** menekan *Setujui* atau *Tolak* (`PATCH /api/claims/:id`) yang memperbarui status barang (`RETURNED` / kembali `OPEN`) serta menulis catatan audit WAL baru.
-- **Lab Bab 4 (Recovery WAL & Audit Log)**:
-  - *Tab Audit Nyata*: Menampilkan tabel `item_logs` langsung dari PostgreSQL dengan LSN, TxID, operasi, sebelum/sesudah, dan filter transaksi.
-  - *Tab Simulator ARIES / Crash Recovery*: Pengguna dapat menjalankan skenario transaksi klaim ganda (T1 commit, T2 aktif saat listrik padam, T3 di-abort), memicu **Simulasi Crash**, lalu melangkah per fase (*Analysis → Redo → Undo dengan CLR*) melihat perubahan tabel `Transaction Table`, `Dirty Page Table`, dan `Buffer vs Disk`.
-- **Lab Bab 5–7 (Indexing, Query Optimizer & EXPLAIN)**:
-  - *Live PostgreSQL EXPLAIN*: Pengguna memilih skenario query FindIt (misal: cari barang hilang per gedung & kategori, atau join `items ⋈ claims ⋈ locations`), beralih antara **Dengan Index** vs **Paksa Seq Scan**, lalu menekan **Jalankan EXPLAIN ANALYZE**. Backend mengeksekusi `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` di transaksi read-only terisolasi dan merender **Visualisasi Pohon Query (Query Tree)**, perbandingan waktu eksekusi (`ms`), biaya planner (*startup/total cost*), dan `shared hit blocks`.
-  - *Simulator B+ Tree / Bitmap & Join Cost*: Eksplorasi interaktif struktur B+ Tree kode barang, operasi bitwise Bitmap Index (`kategori='Elektronik' AND status='OPEN'`), dan kalkulator biaya I/O *Nested Loop Join vs Sort-Merge Join vs Hash Join* memakai statistik tabel nyata (`b_r`, `b_s`, buffer `M`).
-- **Lab Bab 13 (Data Warehouse, Star Schema & OLAP)**:
-  - Tombol **Jalankan Sinkronisasi ETL** (`POST /api/lab/olap/etl`) menyalin & membersihkan data terbaru dari OLTP (`items` + `claims`) ke `fact_lost_found` serta menampilkan log jumlah baris baru yang masuk.
-  - *OLAP Cube Explorer*: Pemilih operasi **Roll-up** (Gedung → Fakultas), **Drill-down** (Semester → Bulan), **Slice** (filter tipe Hilang/Temuan), **Dice** (multi-dimensi), serta mode query SQL (`GROUP BY ROLLUP`, `GROUP BY CUBE`, `GROUPING SETS`) yang dieksekusi langsung di PostgreSQL dan divisualisasikan dalam tabel pivot + grafik batang komparatif + cuplikan SQL asli yang berjalan.
-- **Lab Bab 8–12 (Ikhtisar Terintegrasi)**:
-  - *Bab 8–9 (Distribusi & Paralel)*: Visualisasi fragmentasi horizontal barang berdasarkan zona fakultas (FIK, FT, FEB, Pusat), kalkulator *Quorum* (`N, R, W`) & *Speedup Amdahl*, serta simulasi protokol *Two-Phase Commit (2PC)* saat klaim lintas gedung.
-  - *Bab 10–11 (NoSQL & Big Data)*: Pratinjau representasi data FindIt yang sama dalam 4 model (Key-Value cache Redis, Dokumen JSON MongoDB, Graph jejaring relasi barang-gedung-pelapor, dan cincin *Consistent Hashing*) serta simulasi alur *MapReduce* agregasi laporan terbanyak.
-  - *Bab 12 (OODB & XML)*: Demo pewarisan atribut kategori barang (`Item → Elektronik / Dokumen / Kunci`) dan tombol **Hasilkan & Query XML** yang memanfaatkan data barang nyata untuk menjalankan filter **XPath** langsung serta unduh laporan XML tervalidasi.
+### Kontrak API Utama (`/api/*`)
+- **Kesehatan & Autentikasi**:
+  - `GET /api/health` — status layanan & koneksi database.
+  - `GET /api/auth/me`, `PATCH /api/auth/profile`, `POST /api/auth/demo-login` (aktif hanya saat `ENABLE_DEMO_AUTH=true`).
+- **Portal Operasional**:
+  - `GET /api/metrics` — metrik ringkas Beranda & Katalog (barang hilang aktif, temuan menunggu, tingkat pengembalian, rata-rata durasi kembali, gedung teraktif).
+  - `GET /api/locations` — daftar 9 lokasi kampus beserta jumlah kasus aktif per gedung untuk Peta Sektor & dropdown filter.
+  - `GET /api/items` — katalog terfilter (`tipe`, `kategori`, `locationId`/`kodeGedung`, `status`, `q`), selalu menyaring `jawaban_rahasia_hash`.
+  - `GET /api/items/:id` — detail publik, linimasa status dari `item_logs`, dan daftar *Suggested Matches*.
+  - `POST /api/items` — membuat laporan barang baru (wajib login; validasi Zod; hash jawaban rahasia; transaksi ACID + pencatatan `item_logs`).
+  - `POST /api/items/:id/claims` — mengajukan klaim kepemilikan (wajib login; transaksi ACID + ubah status ke `CLAIMED` + catat `item_logs`).
+  - `GET /api/claims` — daftar Antrean Klaim beserta indikator kecocokan verifikasi dari server (tanpa membocorkan jawaban rahasia mentah).
+  - `PATCH /api/claims/:id` — menyetujui (`RETURNED`) atau menolak (`OPEN`) klaim secara atomik dengan verifikasi kepemilikan pelapor/petugas/admin.
+- **Statistik, Audit & Ekspor Operasional**:
+  - `GET /api/analytics/summary` — agregasi tren kasus & pengembalian berdasarkan gedung/fakultas, kategori, tipe, dan rentang waktu/semester.
+  - `GET /api/audit/logs` — riwayat aktivitas perubahan status & klaim terfilter untuk akuntabilitas petugas/admin.
+  - `GET /api/reports/export` — ekspor arsip laporan terfilter dalam format CSV, JSON, atau XML untuk dokumentasi kemahasiswaan.
 
-### Safeguard Keamanan & Integrasi Utama
-- **Kredensial & Koneksi Terisolasi di Server (Vercel Env + Supabase)**: Seluruh kredensial database (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_SERVICE_ROLE_KEY`) hanya diakses di sisi server (Vercel Environment Variables) melalui `pg.Pool` SSL dengan batas koneksi ramah serverless dan Drizzle ORM; detail internal database tidak pernah bocor pada pesan error respons API.
-- **Verifikasi Autentikasi & Hak Akses**: Semua endpoint mutasi (`POST`/`PATCH`/`DELETE`) mewajibkan token JWT Supabase Auth (`Authorization: Bearer`) yang diverifikasi di server (atau sesi *Demo Quick-Login* bertanda tangan khusus saat `ENABLE_DEMO_AUTH=true`), lengkap dengan pengecekan kepemilikan (hanya pelapor terkait atau petugas/admin yang berhak menyetujui/menolak klaim).
-- **Perlindungan Injeksi & Privasi**: Semua query portal memakai Drizzle ORM terparameterisasi, endpoint `EXPLAIN`/OLAP hanya menjalankan skenario ter-whitelist dalam transaksi `BEGIN READ ONLY ... ROLLBACK` (aman di Supabase pooler), dan jawaban verifikasi rahasia barang tidak pernah terekspos ke klien publik.
+### Safeguard Keamanan & Privasi
+- **Kredensial Terisolasi di Server**: `DATABASE_URL`, `DIRECT_URL`, dan `SUPABASE_SERVICE_ROLE_KEY` hanya dibaca di sisi server (Vercel Environment Variables) dengan batas koneksi `pg.Pool` ramah serverless; error internal database disanitasi agar tidak pernah bocor ke respons klien.
+- **Verifikasi Autentikasi & Otorisasi**: Seluruh endpoint mutasi mewajibkan token JWT Supabase Auth (`Authorization: Bearer`) yang diverifikasi di server, lengkap dengan pengecekan kepemilikan dan peran (`MAHASISWA` / `PETUGAS` / `ADMIN`).
+- **Perlindungan Injeksi & Data Pribadi**: Seluruh query memakai Drizzle ORM terparameterisasi dengan validasi Zod, dan jawaban verifikasi rahasia barang tidak pernah terekspos ke klien publik.

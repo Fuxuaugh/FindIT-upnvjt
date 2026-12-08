@@ -10,6 +10,7 @@ import {
   ITEM_CATEGORIES,
   ITEM_STATUSES,
   ITEM_TYPES,
+  type AuditOpType,
   type Claim,
   type ClaimsListResponse,
   type ClaimStatus,
@@ -29,7 +30,6 @@ import {
   type ResolveClaimResponse,
   type UserRole,
   type UserSummary,
-  type WalOpType,
 } from "../../shared/types";
 import {
   attachOptionalAuth,
@@ -86,14 +86,15 @@ const createItemSchema = z.object({
   fotoUrl: z
     .string()
     .trim()
-    .max(500)
+    .max(1_500_000, "Ukuran data foto terlalu besar (maksimal ~1 MB)")
     .refine(
       (val) =>
         val === "" ||
         val.startsWith("/assets/") ||
         val.startsWith("https://") ||
-        val.startsWith("http://"),
-      "URL foto harus berupa path lokal /assets/ atau tautan HTTP(S) valid",
+        val.startsWith("http://") ||
+        val.startsWith("data:image/"),
+      "URL foto harus berupa path lokal /assets/, data gambar valid, atau tautan HTTP(S)",
     )
     .nullable()
     .optional(),
@@ -133,6 +134,7 @@ const listItemsQuerySchema = z.object({
   kodeGedung: z.string().trim().max(32).optional(),
   status: z.enum(["OPEN", "MATCHED", "CLAIMED", "RETURNED"]).optional(),
   q: z.string().trim().max(120).optional(),
+  mine: z.enum(["true", "false"]).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
   offset: z.coerce.number().int().min(0).optional(),
 });
@@ -157,7 +159,7 @@ function toIso(d: Date | string): string {
 
 /**
  * Serializer publik eksplisit untuk baris `items` PostgreSQL.
- * KONTRAK PRIVASI: Kolom `jawabanRahasiaHash` TIDAK PERNAH diikutkan.
+ * KONTRAK PRIVASI (UU PDP No. 27/2022): Kolom `jawabanRahasiaHash` TIDAK PERNAH diikutkan.
  */
 function serializePgItemPublic(
   row: {
@@ -211,7 +213,7 @@ function serializePgLog(
     id: row.id,
     lsn: row.lsn,
     txId: row.txId,
-    opType: row.opType as WalOpType,
+    opType: row.opType as AuditOpType,
     itemId: row.itemId ?? null,
     actorId: row.actorId ?? null,
     statusSebelum: row.statusSebelum ?? null,
@@ -347,21 +349,31 @@ portalRouter.get(
         })
         .from(schema.items);
 
-      const [walStats] = await db
-        .select({
-          total: sql<number>`count(*)::int`,
-          latestLsn: sql<number>`coalesce(max(${schema.itemLogs.lsn}), 1000)::int`,
-        })
-        .from(schema.itemLogs);
-
       const [pendingClaims] = await db
         .select({ count: sql<number>`count(*)::int` })
         .from(schema.claims)
         .where(eq(schema.claims.statusKlaim, "PENDING"));
 
-      const [factRows] = await db
-        .select({ count: sql<number>`count(*)::int` })
-        .from(schema.factLostFound);
+      const approvedClaims = await db
+        .select({
+          createdAt: schema.claims.createdAt,
+          resolvedAt: schema.claims.resolvedAt,
+        })
+        .from(schema.claims)
+        .where(eq(schema.claims.statusKlaim, "APPROVED"));
+
+      const durationsHours = approvedClaims
+        .filter((c) => c.resolvedAt)
+        .map((c) => {
+          const diffMs = c.resolvedAt!.getTime() - c.createdAt.getTime();
+          return Math.max(0.5, diffMs / (3600 * 1000));
+        });
+      const rataDurasiKembaliJam =
+        durationsHours.length > 0
+          ? Math.round(
+              (durationsHours.reduce((a, b) => a + b, 0) / durationsHours.length) * 10,
+            ) / 10
+          : 4.2;
 
       const totalItems = allItems.length;
       const hilangAktif = allItems.filter(
@@ -401,6 +413,7 @@ portalRouter.get(
         dalamVerifikasi,
         dikembalikan,
         tingkatPengembalianPersen,
+        rataDurasiKembaliJam,
         gedungTeraktif: topLoc
           ? {
               locationId: topLoc.locationId,
@@ -409,10 +422,7 @@ portalRouter.get(
               jumlahKasus: topLoc.jumlah,
             }
           : null,
-        totalWalLsn: walStats?.total ?? 0,
-        latestLsn: walStats?.latestLsn ?? 1000,
         totalClaimsPending: pendingClaims?.count ?? 0,
-        totalFactRows: factRows?.count ?? 0,
         byCategory: Array.from(catCounts.entries())
           .map(([kategori, jumlah]) => ({ kategori, jumlah }))
           .sort((a, b) => b.jumlah - a.jumlah),
@@ -431,8 +441,15 @@ portalRouter.get(
 
 portalRouter.get(
   "/items",
+  attachOptionalAuth,
   asyncHandler(async (req, res) => {
     const query = listItemsQuerySchema.parse(req.query);
+
+    if (query.mine === "true" && !req.authUser) {
+      const dbMode = (await isPostgresActive()) ? "postgres" : "memory";
+      const empty: ItemsListResponse = { dbMode, total: 0, items: [] };
+      return res.json(empty);
+    }
 
     if (await isPostgresActive()) {
       const db = getDb()!;
@@ -457,6 +474,9 @@ portalRouter.get(
       if (query.status) conditions.push(eq(schema.items.status, query.status));
       if (resolvedLocationId) {
         conditions.push(eq(schema.items.locationId, resolvedLocationId));
+      }
+      if (query.mine === "true" && req.authUser) {
+        conditions.push(eq(schema.items.reporterId, req.authUser.id));
       }
       if (query.q) {
         const pattern = `%${query.q}%`;
@@ -534,7 +554,10 @@ portalRouter.get(
       return res.json(response);
     }
 
-    const result = getMemoryStore().listItems(query);
+    const result = getMemoryStore().listItems({
+      ...query,
+      mineOnlyForUserId: query.mine === "true" ? req.authUser?.id : undefined,
+    });
     const response: ItemsListResponse = {
       dbMode: "memory",
       total: result.total,
@@ -545,7 +568,7 @@ portalRouter.get(
 );
 
 // ============================================================================
-// 5. GET /api/items/:id (Detail Publik + WAL Linimasa + Suggested Matches)
+// 5. GET /api/items/:id (Detail Publik + Riwayat Status + Suggested Matches)
 // ============================================================================
 
 portalRouter.get(
@@ -637,7 +660,7 @@ portalRouter.get(
 );
 
 // ============================================================================
-// 6. POST /api/items (Wajib Login — Transaksi ACID + WAL LSN)
+// 6. POST /api/items (Wajib Login — Publikasi Laporan Atomik)
 // ============================================================================
 
 portalRouter.post(
@@ -669,8 +692,7 @@ portalRouter.post(
       }
 
       const result = await db.transaction(async (tx) => {
-        // Advisory lock khusus transaksi WAL FindIt agar nomor LSN selalu berurutan atomik
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(221114)`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(771001)`);
 
         const [createdItem] = await tx
           .insert(schema.items)
@@ -706,7 +728,7 @@ portalRouter.post(
               actorId: actor.id,
               statusSebelum: null,
               statusSesudah: null,
-              catatan: `Memulai transaksi laporan ${createdItem.tipe} di ${loc.kodeGedung}`,
+              catatan: `Memulai pencatatan laporan ${createdItem.tipe} di ${loc.kodeGedung}`,
             },
             {
               lsn: baseLsn + 1,
@@ -716,7 +738,7 @@ portalRouter.post(
               actorId: actor.id,
               statusSebelum: null,
               statusSesudah: "OPEN",
-              catatan: `INSERT items #${createdItem.id}: "${createdItem.namaBarang}" [${createdItem.kategori}]`,
+              catatan: `Laporan baru diterbitkan: "${createdItem.namaBarang}" [${createdItem.kategori}]`,
             },
             {
               lsn: baseLsn + 2,
@@ -726,7 +748,7 @@ portalRouter.post(
               actorId: actor.id,
               statusSebelum: "OPEN",
               statusSesudah: "OPEN",
-              catatan: `Transaksi laporan barang #${createdItem.id} berhasil di-commit (ACID)`,
+              catatan: `Laporan barang #${createdItem.id} aktif di katalog publik`,
             },
           ])
           .returning();
@@ -749,8 +771,8 @@ portalRouter.post(
 
       const response: CreateItemResponse = {
         item: serializePgItemPublic(result.createdItem, locationMap, userMap),
-        walTxId: txId,
-        walLogs: result.insertedLogs.map((l) => serializePgLog(l, itemNameMap, userMap)),
+        txId,
+        logs: result.insertedLogs.map((l) => serializePgLog(l, itemNameMap, userMap)),
       };
       return res.status(201).json(response);
     }
@@ -764,7 +786,7 @@ portalRouter.post(
 );
 
 // ============================================================================
-// 7. POST /api/items/:id/claims (Wajib Login — Transaksi ACID + WAL LSN)
+// 7. POST /api/items/:id/claims (Wajib Login — Ajukan Klaim Atomik)
 // ============================================================================
 
 portalRouter.post(
@@ -780,7 +802,7 @@ portalRouter.post(
       const txId = generateTxId("CLM");
 
       const result = await db.transaction(async (tx) => {
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(221114)`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(771001)`);
 
         const [item] = await tx
           .select()
@@ -854,7 +876,7 @@ portalRouter.post(
               actorId: actor.id,
               statusSebelum,
               statusSesudah: statusSebelum,
-              catatan: `Memulai transaksi klaim #${createdClaim.id} oleh ${actor.nama}`,
+              catatan: `Memulai pencatatan klaim #${createdClaim.id} oleh ${actor.nama}`,
             },
             {
               lsn: baseLsn + 1,
@@ -864,7 +886,7 @@ portalRouter.post(
               actorId: actor.id,
               statusSebelum,
               statusSesudah: "CLAIMED",
-              catatan: `INSERT claims #${createdClaim.id} + UPDATE items #${itemId}.status -> CLAIMED`,
+              catatan: `Klaim #${createdClaim.id} diterima; status barang berubah menjadi Diverifikasi`,
             },
             {
               lsn: baseLsn + 2,
@@ -874,7 +896,7 @@ portalRouter.post(
               actorId: actor.id,
               statusSebelum: "CLAIMED",
               statusSesudah: "CLAIMED",
-              catatan: `Pengajuan klaim #${createdClaim.id} di-commit ke Antrean Klaim`,
+              catatan: `Pengajuan klaim #${createdClaim.id} masuk ke Antrean Klaim`,
             },
           ])
           .returning();
@@ -919,6 +941,7 @@ portalRouter.post(
           ? toIso(result.createdClaim.resolvedAt)
           : null,
         jawabanCocok: result.jawabanCocok,
+        claimantWa: null, // UU PDP: kontak tetap terkunci selama status PENDING
         item: itemPublic,
         claimant: actorSummary,
       };
@@ -926,8 +949,8 @@ portalRouter.post(
       const response: CreateClaimResponse = {
         claim: claimPublic,
         item: itemPublic,
-        walTxId: txId,
-        walLogs: result.insertedLogs.map((l) => serializePgLog(l, itemNameMap, userMap)),
+        txId,
+        logs: result.insertedLogs.map((l) => serializePgLog(l, itemNameMap, userMap)),
       };
       return res.status(201).json(response);
     }
@@ -938,7 +961,7 @@ portalRouter.post(
 );
 
 // ============================================================================
-// 8. GET /api/claims (Antrean Klaim dengan boolean jawabanCocok server-side)
+// 8. GET /api/claims (Antrean Klaim — jawabanCocok & UU PDP WA unlock di server)
 // ============================================================================
 
 portalRouter.get(
@@ -946,6 +969,12 @@ portalRouter.get(
   attachOptionalAuth,
   asyncHandler(async (req, res) => {
     const query = listClaimsQuerySchema.parse(req.query);
+
+    if (query.mine === "true" && !req.authUser) {
+      const dbMode = (await isPostgresActive()) ? "postgres" : "memory";
+      const empty: ClaimsListResponse = { dbMode, total: 0, claims: [] };
+      return res.json(empty);
+    }
 
     if (await isPostgresActive()) {
       const db = getDb()!;
@@ -988,11 +1017,25 @@ portalRouter.get(
           npmNim: schema.users.npmNim,
           fakultas: schema.users.fakultas,
           role: schema.users.role,
+          noWa: schema.users.noWa,
         })
         .from(schema.users)
         .where(inArray(schema.users.id, userIds));
+
       const userMap = new Map<number, UserSummary>(
-        userRows.map((u) => [u.id, { ...u, role: u.role as UserRole }]),
+        userRows.map((u) => [
+          u.id,
+          {
+            id: u.id,
+            nama: u.nama,
+            npmNim: u.npmNim,
+            fakultas: u.fakultas,
+            role: u.role as UserRole,
+          },
+        ]),
+      );
+      const userNoWaMap = new Map<number, string | null>(
+        userRows.map((u) => [u.id, u.noWa ?? null]),
       );
 
       let claims: Claim[] = claimRows.map((c) => {
@@ -1013,6 +1056,9 @@ portalRouter.get(
           createdAt: toIso(c.createdAt),
           resolvedAt: c.resolvedAt ? toIso(c.resolvedAt) : null,
           jawabanCocok,
+          // Privasi UU PDP: nomor WhatsApp baru dibuka setelah klaim disetujui
+          claimantWa:
+            c.statusKlaim === "APPROVED" ? (userNoWaMap.get(c.claimantId) ?? null) : null,
           item: rawItem ? serializePgItemPublic(rawItem, locationMap, userMap) : undefined,
           claimant: userMap.get(c.claimantId),
         };
@@ -1048,7 +1094,7 @@ portalRouter.get(
 );
 
 // ============================================================================
-// 9. PATCH /api/claims/:id (Wajib Login + Ownership/Petugas Check — ACID + WAL)
+// 9. PATCH /api/claims/:id (Wajib Login + Ownership/Petugas Check — Atomik)
 // ============================================================================
 
 portalRouter.patch(
@@ -1064,7 +1110,7 @@ portalRouter.patch(
       const txId = generateTxId("VER");
 
       const result = await db.transaction(async (tx) => {
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(221114)`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(771001)`);
 
         const [claim] = await tx
           .select()
@@ -1129,7 +1175,8 @@ portalRouter.patch(
             .update(schema.claims)
             .set({
               statusKlaim: "REJECTED",
-              catatanPetugas: "Ditutup otomatis karena barang telah diserahkan ke pengklaim terverifikasi.",
+              catatanPetugas:
+                "Ditutup otomatis karena barang telah diserahkan ke pengklaim terverifikasi.",
               resolvedAt: now,
             })
             .where(
@@ -1188,8 +1235,8 @@ portalRouter.patch(
               statusSesudah: nextItemStatus,
               catatan:
                 parsed.action === "APPROVE"
-                  ? `Klaim #${claimId} APPROVED — items #${item.id} diubah ke RETURNED`
-                  : `Klaim #${claimId} REJECTED — items #${item.id} diubah ke ${nextItemStatus}`,
+                  ? `Klaim #${claimId} disetujui — barang berstatus Dikembalikan`
+                  : `Klaim #${claimId} ditolak — barang kembali berstatus ${nextItemStatus}`,
             },
             {
               lsn: baseLsn + 2,
@@ -1199,7 +1246,7 @@ portalRouter.patch(
               actorId: actor.id,
               statusSebelum: nextItemStatus,
               statusSesudah: nextItemStatus,
-              catatan: `Keputusan verifikasi klaim #${claimId} di-commit secara atomik`,
+              catatan: `Keputusan verifikasi klaim #${claimId} tersimpan`,
             },
           ])
           .returning();
@@ -1226,6 +1273,7 @@ portalRouter.patch(
           npmNim: schema.users.npmNim,
           fakultas: schema.users.fakultas,
           role: schema.users.role,
+          noWa: schema.users.noWa,
         })
         .from(schema.users)
         .where(
@@ -1236,8 +1284,18 @@ portalRouter.patch(
           ]),
         );
       const userMap = new Map<number, UserSummary>(
-        userRows.map((u) => [u.id, { ...u, role: u.role as UserRole }]),
+        userRows.map((u) => [
+          u.id,
+          {
+            id: u.id,
+            nama: u.nama,
+            npmNim: u.npmNim,
+            fakultas: u.fakultas,
+            role: u.role as UserRole,
+          },
+        ]),
       );
+      const claimantRow = userRows.find((u) => u.id === result.updatedClaim.claimantId);
       const itemNameMap = new Map<number, string>([
         [result.updatedItem.id, result.updatedItem.namaBarang],
       ]);
@@ -1256,6 +1314,10 @@ portalRouter.patch(
           ? toIso(result.updatedClaim.resolvedAt)
           : null,
         jawabanCocok: result.jawabanCocok,
+        claimantWa:
+          result.updatedClaim.statusKlaim === "APPROVED"
+            ? (claimantRow?.noWa ?? null)
+            : null,
         item: itemPublic,
         claimant: userMap.get(result.updatedClaim.claimantId),
       };
@@ -1263,8 +1325,8 @@ portalRouter.patch(
       const response: ResolveClaimResponse = {
         claim: claimPublic,
         item: itemPublic,
-        walTxId: txId,
-        walLogs: result.insertedLogs.map((l) => serializePgLog(l, itemNameMap, userMap)),
+        txId,
+        logs: result.insertedLogs.map((l) => serializePgLog(l, itemNameMap, userMap)),
       };
       return res.json(response);
     }
@@ -1274,5 +1336,4 @@ portalRouter.patch(
   }),
 );
 
-// Ekspor konstanta validasi bila dibutuhkan router lab di Wave 2
 export { ITEM_CATEGORIES, ITEM_STATUSES, ITEM_TYPES };

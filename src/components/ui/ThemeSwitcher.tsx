@@ -269,8 +269,8 @@ export function ThemeSwitcher({
                       className="h-3.5 w-3.5 text-[var(--text-muted)]"
                       aria-hidden="true"
                     />
-                    <span className="font-mono-data text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[var(--text-muted)]">
-                      Preset Tema CSS
+                    <span className="text-[12px] font-semibold text-[var(--text-secondary)]">
+                      Tema Tampilan
                     </span>
                   </div>
 

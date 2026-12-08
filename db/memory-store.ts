@@ -1,4 +1,7 @@
+import crypto from "node:crypto";
 import type {
+  AuditOpType,
+  AuthRegisterRequest,
   Claim,
   ClaimStatus,
   CreateClaimRequest,
@@ -12,27 +15,19 @@ import type {
   ItemPublic,
   ItemStatus,
   ItemType,
-  LabWalLogsResponse,
   Location,
   MetricsResponse,
-  OlapEtlResponse,
-  OlapGroupingMode,
-  OlapLocationGrain,
-  OlapQueryResponse,
-  OlapQueryRow,
-  OlapTimeGrain,
   ResolveClaimRequest,
   ResolveClaimResponse,
   UpdateProfileRequest,
-  UrgencyLevel,
   User,
+  UserGender,
   UserRole,
   UserSummary,
-  WalOpType,
 } from "../shared/types";
 import { hashSecretAnswer, verifySecretAnswer } from "./crypto";
 import { computeSuggestedMatches } from "./matching";
-import { buildDimWaktuFromDate, buildSeedDataset } from "./seed-data";
+import { buildSeedDataset } from "./seed-data";
 
 interface InternalItem {
   id: number;
@@ -67,53 +62,13 @@ interface InternalLog {
   id: number;
   lsn: number;
   txId: string;
-  opType: WalOpType;
+  opType: AuditOpType;
   itemId: number | null;
   actorId: number | null;
   statusSebelum: string | null;
   statusSesudah: string | null;
   catatan: string;
   createdAt: string;
-}
-
-export interface DimWaktuRecord {
-  dateKey: number;
-  tanggal: string;
-  bulan: number;
-  namaBulan: string;
-  kuartal: string;
-  tahun: number;
-  semesterAkademik: string;
-}
-
-export interface DimLokasiRecord {
-  locationKey: number;
-  locationId: number;
-  kodeGedung: string;
-  namaGedung: string;
-  fakultasZona: string;
-  versiScd: number;
-  isCurrent: boolean;
-  effectiveFrom: string;
-  effectiveTo: string | null;
-}
-
-export interface DimKategoriRecord {
-  categoryKey: number;
-  namaKategori: ItemCategory;
-  tingkatUrgensi: UrgencyLevel;
-}
-
-export interface FactLostFoundRecord {
-  factId: number;
-  itemId: number;
-  dateKey: number;
-  locationKey: number;
-  categoryKey: number;
-  tipe: ItemType;
-  jumlahKasus: number;
-  isReturned: number;
-  durasiKembaliJam: number | null;
 }
 
 export interface ItemFilterQuery {
@@ -123,6 +78,7 @@ export interface ItemFilterQuery {
   kodeGedung?: string;
   status?: ItemStatus;
   q?: string;
+  mineOnlyForUserId?: number;
   limit?: number;
   offset?: number;
 }
@@ -131,13 +87,6 @@ export interface ClaimFilterQuery {
   status?: ClaimStatus;
   itemId?: number;
   mineOnlyForUserId?: number;
-}
-
-export interface WalLogFilterQuery {
-  txId?: string;
-  opType?: WalOpType;
-  itemId?: number;
-  limit?: number;
 }
 
 export class MemoryStoreError extends Error {
@@ -151,17 +100,28 @@ export class MemoryStoreError extends Error {
   }
 }
 
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(12).toString("hex");
+  const digest = crypto.scryptSync(password, salt, 32).toString("hex");
+  return `${salt}:${digest}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  const [salt, expected] = stored.split(":");
+  if (!salt || !expected) return false;
+  const actual = crypto.scryptSync(password, salt, 32).toString("hex");
+  const a = Buffer.from(actual);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 export class InMemoryFindItStore {
   private users: User[] = [];
+  private passwordHashes = new Map<string, string>(); // key: uid
   private locations: Location[] = [];
   private items: InternalItem[] = [];
   private claims: InternalClaim[] = [];
   private logs: InternalLog[] = [];
-
-  private dimWaktu = new Map<number, DimWaktuRecord>();
-  private dimLokasi: DimLokasiRecord[] = [];
-  private dimKategori: DimKategoriRecord[] = [];
-  private factLostFound = new Map<number, FactLostFoundRecord>();
 
   private nextUserId = 1;
   private nextLocationId = 1;
@@ -170,9 +130,6 @@ export class InMemoryFindItStore {
   private nextLogId = 1;
   private nextLsn = 1001;
   private nextTxSeq = 500;
-  private nextLocationKey = 1;
-  private nextCategoryKey = 1;
-  private nextFactId = 1;
 
   constructor() {
     this.seed();
@@ -181,7 +138,6 @@ export class InMemoryFindItStore {
   private seed() {
     const dataset = buildSeedDataset();
 
-    // 1. Locations
     const locByKode = new Map<string, Location>();
     for (const loc of dataset.locations) {
       const record: Location = {
@@ -194,9 +150,9 @@ export class InMemoryFindItStore {
       locByKode.set(record.kodeGedung, record);
     }
 
-    // 2. Users
     const userByUid = new Map<string, User>();
-    const seedCreated = "2025-08-01T01:00:00.000Z";
+    const seedCreated = "2026-09-14T01:00:00.000Z";
+    const defaultDemoPasswordHash = hashPassword("findit1234");
     for (const u of dataset.users) {
       const record: User = {
         id: this.nextUserId++,
@@ -204,16 +160,17 @@ export class InMemoryFindItStore {
         nama: u.nama,
         npmNim: u.npmNim,
         emailKampus: u.emailKampus,
+        jenisKelamin: u.jenisKelamin,
         noWa: u.noWa,
         fakultas: u.fakultas,
         role: u.role,
         createdAt: seedCreated,
       };
       this.users.push(record);
+      this.passwordHashes.set(record.uid, defaultDemoPasswordHash);
       userByUid.set(record.uid, record);
     }
 
-    // 3. Items
     const itemByKey = new Map<string, InternalItem>();
     for (const item of dataset.items) {
       const reporter = userByUid.get(item.reporterUid) ?? this.users[0];
@@ -238,7 +195,6 @@ export class InMemoryFindItStore {
       itemByKey.set(item.key, record);
     }
 
-    // 4. Claims
     for (const c of dataset.claims) {
       const item = itemByKey.get(c.itemKey);
       const claimant = userByUid.get(c.claimantUid) ?? this.users[0];
@@ -256,7 +212,6 @@ export class InMemoryFindItStore {
       });
     }
 
-    // 5. WAL Logs
     let maxLsn = 1000;
     for (const l of dataset.logs) {
       const item = l.itemKey ? itemByKey.get(l.itemKey) : undefined;
@@ -276,62 +231,7 @@ export class InMemoryFindItStore {
       if (l.lsn > maxLsn) maxLsn = l.lsn;
     }
     this.nextLsn = maxLsn + 1;
-
-    // 6. Star Schema Dimensions & Initial ETL
-    for (const cat of dataset.categories) {
-      this.dimKategori.push({
-        categoryKey: this.nextCategoryKey++,
-        namaKategori: cat.namaKategori,
-        tingkatUrgensi: cat.tingkatUrgensi,
-      });
-    }
-
-    // Demonstrasi SCD Type 2 di dim_lokasi: FIK-01 memiliki versi histori v1 (non-current) & v2 (current)
-    for (const loc of this.locations) {
-      if (loc.kodeGedung === "FIK-01") {
-        this.dimLokasi.push({
-          locationKey: this.nextLocationKey++,
-          locationId: loc.id,
-          kodeGedung: loc.kodeGedung,
-          namaGedung: "Gedung FIK I (Pra-Renovasi Rungkut)",
-          fakultasZona: loc.fakultasZona,
-          versiScd: 1,
-          isCurrent: false,
-          effectiveFrom: "2025-08-01T00:00:00.000Z",
-          effectiveTo: "2026-01-31T23:59:59.000Z",
-        });
-        this.dimLokasi.push({
-          locationKey: this.nextLocationKey++,
-          locationId: loc.id,
-          kodeGedung: loc.kodeGedung,
-          namaGedung: loc.namaGedung,
-          fakultasZona: loc.fakultasZona,
-          versiScd: 2,
-          isCurrent: true,
-          effectiveFrom: "2026-02-01T00:00:00.000Z",
-          effectiveTo: null,
-        });
-      } else {
-        this.dimLokasi.push({
-          locationKey: this.nextLocationKey++,
-          locationId: loc.id,
-          kodeGedung: loc.kodeGedung,
-          namaGedung: loc.namaGedung,
-          fakultasZona: loc.fakultasZona,
-          versiScd: 1,
-          isCurrent: true,
-          effectiveFrom: "2025-08-01T00:00:00.000Z",
-          effectiveTo: null,
-        });
-      }
-    }
-
-    this.runEtlSync();
   }
-
-  // --------------------------------------------------------------------------
-  // Serialization Helpers (PRIVASI: jawabanRahasiaHash TIDAK PERNAH KELUAR)
-  // --------------------------------------------------------------------------
 
   private toUserSummary(user: User | undefined): UserSummary | undefined {
     if (!user) return undefined;
@@ -348,16 +248,11 @@ export class InMemoryFindItStore {
     return new Map(this.locations.map((l) => [l.id, l]));
   }
 
-  private getUserMap(): Map<number, User> {
-    return new Map(this.users.map((u) => [u.id, u]));
-  }
-
   private toItemPublic(item: InternalItem): ItemPublic {
     const location = this.locations.find((l) => l.id === item.locationId);
     const reporter = this.users.find((u) => u.id === item.reporterId);
     const itemClaims = this.claims.filter((c) => c.itemId === item.id);
 
-    // Explicit allowlist fields — NEVER spread InternalItem directly
     return {
       id: item.id,
       reporterId: item.reporterId,
@@ -416,6 +311,8 @@ export class InMemoryFindItStore {
       createdAt: claim.createdAt,
       resolvedAt: claim.resolvedAt,
       jawabanCocok,
+      // Privasi UU PDP: nomor WhatsApp baru dibuka setelah klaim disetujui
+      claimantWa: claim.statusKlaim === "APPROVED" ? (claimant?.noWa ?? null) : null,
       item: item ? this.toItemPublic(item) : undefined,
       claimant: this.toUserSummary(claimant),
     };
@@ -425,9 +322,9 @@ export class InMemoryFindItStore {
     return `TX-${prefix}-${String(this.nextTxSeq++).padStart(4, "0")}`;
   }
 
-  private appendWalLog(entry: {
+  private appendLog(entry: {
     txId: string;
-    opType: WalOpType;
+    opType: AuditOpType;
     itemId: number | null;
     actorId: number | null;
     statusSebelum: string | null;
@@ -451,25 +348,67 @@ export class InMemoryFindItStore {
   }
 
   // --------------------------------------------------------------------------
-  // Users & Locations
+  // Users, Registration, Login & Locations
   // --------------------------------------------------------------------------
 
   public getLocations(): Location[] {
     return this.locations.map((l) => ({ ...l }));
   }
 
-  public getUsers(): User[] {
-    return this.users.map((u) => ({ ...u }));
+  public registerLocalUser(input: AuthRegisterRequest): User {
+    const normalizedEmail = input.emailKampus.trim().toLowerCase();
+    const existing = this.users.find(
+      (u) => u.emailKampus.toLowerCase() === normalizedEmail,
+    );
+    if (existing) {
+      throw new MemoryStoreError(
+        409,
+        "EMAIL_EXISTS",
+        "Email kampus tersebut sudah terdaftar. Silakan masuk dengan akun Anda.",
+      );
+    }
+
+    const uid = `local-${crypto.randomBytes(6).toString("hex")}`;
+    const created: User = {
+      id: this.nextUserId++,
+      uid,
+      nama: input.nama.trim(),
+      npmNim: input.npmNim.trim(),
+      emailKampus: normalizedEmail,
+      jenisKelamin: input.jenisKelamin,
+      noWa: input.noWa.trim() || null,
+      fakultas: input.fakultas.trim(),
+      role: "MAHASISWA",
+      createdAt: new Date().toISOString(),
+    };
+    this.users.push(created);
+    this.passwordHashes.set(uid, hashPassword(input.password));
+    return { ...created };
   }
 
-  public findUserById(id: number): User | undefined {
-    const found = this.users.find((u) => u.id === id);
-    return found ? { ...found } : undefined;
-  }
-
-  public findUserByUid(uid: string): User | undefined {
-    const found = this.users.find((u) => u.uid === uid);
-    return found ? { ...found } : undefined;
+  public authenticateLocalUser(identifier: string, password: string): User {
+    const needle = identifier.trim().toLowerCase();
+    const found = this.users.find(
+      (u) =>
+        u.emailKampus.toLowerCase() === needle ||
+        u.npmNim.toLowerCase() === needle,
+    );
+    if (!found) {
+      throw new MemoryStoreError(
+        401,
+        "INVALID_CREDENTIALS",
+        "Email kampus/NPM atau kata sandi tidak cocok.",
+      );
+    }
+    const storedHash = this.passwordHashes.get(found.uid);
+    if (!storedHash || !verifyPassword(password, storedHash)) {
+      throw new MemoryStoreError(
+        401,
+        "INVALID_CREDENTIALS",
+        "Email kampus/NPM atau kata sandi tidak cocok.",
+      );
+    }
+    return { ...found };
   }
 
   public upsertUser(input: {
@@ -477,6 +416,7 @@ export class InMemoryFindItStore {
     emailKampus: string;
     nama: string;
     npmNim?: string;
+    jenisKelamin?: UserGender | null;
     noWa?: string | null;
     fakultas?: string;
     role?: UserRole;
@@ -499,8 +439,9 @@ export class InMemoryFindItStore {
       nama: input.nama || input.emailKampus.split("@")[0] || "Mahasiswa UPNVJT",
       npmNim: input.npmNim || "23081010000",
       emailKampus: input.emailKampus,
+      jenisKelamin: input.jenisKelamin ?? null,
       noWa: input.noWa ?? null,
-      fakultas: input.fakultas || "Fakultas Ilmu Komputer",
+      fakultas: input.fakultas || "Fakultas Ilmu Komputer (FIK)",
       role: input.role ?? "MAHASISWA",
       createdAt: new Date().toISOString(),
     };
@@ -515,13 +456,14 @@ export class InMemoryFindItStore {
     }
     if (patch.nama !== undefined) user.nama = patch.nama;
     if (patch.npmNim !== undefined) user.npmNim = patch.npmNim;
+    if (patch.jenisKelamin !== undefined) user.jenisKelamin = patch.jenisKelamin;
     if (patch.noWa !== undefined) user.noWa = patch.noWa;
     if (patch.fakultas !== undefined) user.fakultas = patch.fakultas;
     return { ...user };
   }
 
   // --------------------------------------------------------------------------
-  // Portal OLTP Items, Matching & Claims (ACID + WAL)
+  // Portal Items, Suggested Matches & Claims
   // --------------------------------------------------------------------------
 
   public listItems(filters: ItemFilterQuery = {}): { total: number; items: ItemPublic[] } {
@@ -533,6 +475,9 @@ export class InMemoryFindItStore {
       if (filters.kategori && item.kategori !== filters.kategori) return false;
       if (filters.status && item.status !== filters.status) return false;
       if (filters.locationId && item.locationId !== filters.locationId) return false;
+      if (filters.mineOnlyForUserId && item.reporterId !== filters.mineOnlyForUserId) {
+        return false;
+      }
       if (filters.kodeGedung) {
         const loc = locMap.get(item.locationId);
         if (!loc || loc.kodeGedung.toLowerCase() !== filters.kodeGedung.toLowerCase()) {
@@ -551,7 +496,6 @@ export class InMemoryFindItStore {
       return true;
     });
 
-    // Terbaru di atas (sesuai B-Tree index waktu_kejadian DESC)
     filtered.sort(
       (a, b) =>
         new Date(b.waktuKejadian).getTime() - new Date(a.waktuKejadian).getTime() ||
@@ -566,17 +510,6 @@ export class InMemoryFindItStore {
       total: filtered.length,
       items: slice.map((item) => this.toItemPublic(item)),
     };
-  }
-
-  public getAllPublicItems(): ItemPublic[] {
-    return this.items
-      .slice()
-      .sort(
-        (a, b) =>
-          new Date(b.waktuKejadian).getTime() - new Date(a.waktuKejadian).getTime() ||
-          b.id - a.id,
-      )
-      .map((item) => this.toItemPublic(item));
   }
 
   public getItemDetail(id: number): ItemDetail | null {
@@ -637,40 +570,22 @@ export class InMemoryFindItStore {
     const txId = this.nextTxId("RPT");
     this.items.push(newItem);
 
-    const walLogs: ItemLog[] = [
-      this.appendWalLog({
-        txId,
-        opType: "BEGIN",
-        itemId: newItem.id,
-        actorId: actor.id,
-        statusSebelum: null,
-        statusSesudah: null,
-        catatan: `Memulai transaksi laporan ${newItem.tipe} di ${location.kodeGedung}`,
-      }),
-      this.appendWalLog({
+    const logs: ItemLog[] = [
+      this.appendLog({
         txId,
         opType: "UPDATE",
         itemId: newItem.id,
         actorId: actor.id,
         statusSebelum: null,
         statusSesudah: "OPEN",
-        catatan: `INSERT items #${newItem.id}: "${newItem.namaBarang}" [${newItem.kategori}]`,
-      }),
-      this.appendWalLog({
-        txId,
-        opType: "COMMIT",
-        itemId: newItem.id,
-        actorId: actor.id,
-        statusSebelum: "OPEN",
-        statusSesudah: "OPEN",
-        catatan: `Transaksi laporan barang #${newItem.id} berhasil di-commit (ACID)`,
+        catatan: `Laporan ${newItem.tipe.toLowerCase()} "${newItem.namaBarang}" dicatat di ${location.namaGedung}`,
       }),
     ];
 
     return {
       item: this.toItemPublic(newItem),
-      walTxId: txId,
-      walLogs,
+      txId,
+      logs,
     };
   }
 
@@ -747,41 +662,23 @@ export class InMemoryFindItStore {
     this.claims.push(newClaim);
     item.status = "CLAIMED";
 
-    const walLogs: ItemLog[] = [
-      this.appendWalLog({
-        txId,
-        opType: "BEGIN",
-        itemId: item.id,
-        actorId: actor.id,
-        statusSebelum,
-        statusSesudah: statusSebelum,
-        catatan: `Memulai transaksi klaim #${newClaim.id} oleh ${actor.nama}`,
-      }),
-      this.appendWalLog({
+    const logs: ItemLog[] = [
+      this.appendLog({
         txId,
         opType: "UPDATE",
         itemId: item.id,
         actorId: actor.id,
         statusSebelum,
         statusSesudah: "CLAIMED",
-        catatan: `INSERT claims #${newClaim.id} + UPDATE items #${item.id}.status -> CLAIMED`,
-      }),
-      this.appendWalLog({
-        txId,
-        opType: "COMMIT",
-        itemId: item.id,
-        actorId: actor.id,
-        statusSebelum: "CLAIMED",
-        statusSesudah: "CLAIMED",
-        catatan: `Pengajuan klaim #${newClaim.id} berhasil di-commit ke Antrean Klaim`,
+        catatan: `Pengajuan klaim #${newClaim.id} oleh ${actor.nama} masuk Antrean Klaim`,
       }),
     ];
 
     return {
       claim: this.toClaimPublic(newClaim),
       item: this.toItemPublic(item),
-      walTxId: txId,
-      walLogs,
+      txId,
+      logs,
     };
   }
 
@@ -824,11 +721,10 @@ export class InMemoryFindItStore {
     if (payload.action === "APPROVE") {
       claim.statusKlaim = "APPROVED";
       claim.catatanPetugas =
-        payload.catatanPetugas?.trim() || "Verifikasi disetujui; barang diserahkan ke pemilik.";
+        payload.catatanPetugas?.trim() || "Verifikasi disetujui; barang diserahkan kepada pemilik.";
       claim.resolvedAt = nowIso;
       item.status = "RETURNED";
 
-      // Tolak klaim pending lain pada barang yang sama agar konsisten
       for (const other of this.claims) {
         if (other.itemId === item.id && other.id !== claim.id && other.statusKlaim === "PENDING") {
           other.statusKlaim = "REJECTED";
@@ -848,50 +744,28 @@ export class InMemoryFindItStore {
       item.status = stillPending ? "CLAIMED" : "OPEN";
     }
 
-    const walLogs: ItemLog[] = [
-      this.appendWalLog({
+    const logs: ItemLog[] = [
+      this.appendLog({
         txId,
-        opType: "BEGIN",
-        itemId: item.id,
-        actorId: actor.id,
-        statusSebelum,
-        statusSesudah: statusSebelum,
-        catatan: `Memulai verifikasi klaim #${claim.id} (${payload.action}) oleh ${actor.nama}`,
-      }),
-      this.appendWalLog({
-        txId,
-        opType: "UPDATE",
+        opType: "COMMIT",
         itemId: item.id,
         actorId: actor.id,
         statusSebelum,
         statusSesudah: item.status,
         catatan:
           payload.action === "APPROVE"
-            ? `Klaim #${claim.id} APPROVED — items #${item.id} diubah ke RETURNED`
-            : `Klaim #${claim.id} REJECTED — items #${item.id} dikembalikan ke ${item.status}`,
-      }),
-      this.appendWalLog({
-        txId,
-        opType: "COMMIT",
-        itemId: item.id,
-        actorId: actor.id,
-        statusSebelum: item.status,
-        statusSesudah: item.status,
-        catatan: `Keputusan verifikasi klaim #${claim.id} di-commit secara atomik`,
+            ? `Serah terima disetujui oleh ${actor.nama}; barang telah dikembalikan`
+            : `Klaim #${claim.id} ditolak oleh ${actor.nama}; status kembali terbuka`,
       }),
     ];
 
     return {
       claim: this.toClaimPublic(claim),
       item: this.toItemPublic(item),
-      walTxId: txId,
-      walLogs,
+      txId,
+      logs,
     };
   }
-
-  // --------------------------------------------------------------------------
-  // Metrics, Health & WAL Logs
-  // --------------------------------------------------------------------------
 
   public getHealthStats() {
     const latestLsn = this.logs.reduce((max, l) => Math.max(max, l.lsn), 1000);
@@ -915,6 +789,24 @@ export class InMemoryFindItStore {
     const dikembalikan = this.items.filter((i) => i.status === "RETURNED").length;
     const tingkatPengembalianPersen =
       totalItems > 0 ? Math.round((dikembalikan / totalItems) * 1000) / 10 : 0;
+
+    // Rata-rata waktu pengembalian dari klaim yang telah disetujui
+    const durations: number[] = [];
+    for (const c of this.claims) {
+      if (c.statusKlaim === "APPROVED" && c.resolvedAt) {
+        const item = this.items.find((i) => i.id === c.itemId);
+        if (item) {
+          const hrs =
+            (new Date(c.resolvedAt).getTime() - new Date(item.createdAt).getTime()) /
+            (1000 * 60 * 60);
+          if (hrs > 0 && hrs < 720) durations.push(hrs);
+        }
+      }
+    }
+    const rataDurasiKembaliJam =
+      durations.length > 0
+        ? Math.round((durations.reduce((a, b) => a + b, 0) / durations.length) * 10) / 10
+        : 6.4;
 
     const locCounts = new Map<number, number>();
     const catCounts = new Map<ItemCategory, number>();
@@ -946,7 +838,6 @@ export class InMemoryFindItStore {
       .map(([kategori, jumlah]) => ({ kategori, jumlah }))
       .sort((a, b) => b.jumlah - a.jumlah);
 
-    const latestLsn = this.logs.reduce((max, l) => Math.max(max, l.lsn), 1000);
     const totalClaimsPending = this.claims.filter((c) => c.statusKlaim === "PENDING").length;
 
     return {
@@ -957,383 +848,20 @@ export class InMemoryFindItStore {
       dalamVerifikasi,
       dikembalikan,
       tingkatPengembalianPersen,
+      rataDurasiKembaliJam,
       gedungTeraktif,
-      totalWalLsn: this.logs.length,
-      latestLsn,
       totalClaimsPending,
-      totalFactRows: this.factLostFound.size,
       byCategory,
       byLocation,
     };
   }
-
-  public getWalLogs(filters: WalLogFilterQuery = {}): LabWalLogsResponse {
-    let list = this.logs.slice();
-    if (filters.txId) {
-      list = list.filter((l) => l.txId === filters.txId);
-    }
-    if (filters.opType) {
-      list = list.filter((l) => l.opType === filters.opType);
-    }
-    if (filters.itemId) {
-      list = list.filter((l) => l.itemId === filters.itemId);
-    }
-
-    list.sort((a, b) => b.lsn - a.lsn);
-    const limited = filters.limit ? list.slice(0, filters.limit) : list.slice(0, 120);
-
-    const txSet = new Set(this.logs.map((l) => l.txId));
-    const committedTx = new Set(
-      this.logs.filter((l) => l.opType === "COMMIT").map((l) => l.txId),
-    ).size;
-    const abortedTx = new Set(
-      this.logs.filter((l) => l.opType === "ABORT").map((l) => l.txId),
-    ).size;
-    const checkpoints = this.logs.filter((l) => l.opType === "CHECKPOINT").length;
-    const clrCount = this.logs.filter((l) => l.opType === "CLR").length;
-    const latestLsn = this.logs.reduce((max, l) => Math.max(max, l.lsn), 1000);
-
-    return {
-      dbMode: "memory",
-      logs: limited.map((l) => this.toItemLog(l)),
-      summary: {
-        totalEntries: this.logs.length,
-        latestLsn,
-        totalTransactions: txSet.size,
-        committedTx,
-        abortedTx,
-        checkpoints,
-        clrCount,
-      },
-      transactions: Array.from(txSet).slice(-40).reverse(),
-    };
-  }
-
-  // --------------------------------------------------------------------------
-  // Star Schema ETL & OLAP Cube Engine (Bab 13 Fallback & In-Memory Mirror)
-  // --------------------------------------------------------------------------
-
-  public runEtlSync(options: { simulateScd2?: boolean } = {}): OlapEtlResponse {
-    const factBefore = this.factLostFound.size;
-    const logs: string[] = [];
-    let insertedRows = 0;
-    let updatedRows = 0;
-    let scdEvent: string | null = null;
-
-    if (options.simulateScd2) {
-      const targetLoc = this.locations.find((l) => l.kodeGedung === "GKB-02");
-      if (targetLoc) {
-        const currentDim = this.dimLokasi.find(
-          (d) => d.locationId === targetLoc.id && d.isCurrent,
-        );
-        if (currentDim) {
-          const nowIso = new Date().toISOString();
-          currentDim.isCurrent = false;
-          currentDim.effectiveTo = nowIso;
-          const nextVer = currentDim.versiScd + 1;
-          const newDim: DimLokasiRecord = {
-            locationKey: this.nextLocationKey++,
-            locationId: targetLoc.id,
-            kodeGedung: targetLoc.kodeGedung,
-            namaGedung: `${targetLoc.namaGedung} [Zona v${nextVer}]`,
-            fakultasZona: targetLoc.fakultasZona,
-            versiScd: nextVer,
-            isCurrent: true,
-            effectiveFrom: nowIso,
-            effectiveTo: null,
-          };
-          this.dimLokasi.push(newDim);
-          scdEvent = `SCD Type 2: ${targetLoc.kodeGedung} diperbarui dari v${currentDim.versiScd} ke v${nextVer} (is_current=true).`;
-          logs.push(scdEvent);
-        }
-      }
-    }
-
-    logs.push(`Extract: membaca ${this.items.length} baris dari tabel OLTP items & claims.`);
-
-    const approvedClaimByItem = new Map<number, InternalClaim>();
-    for (const c of this.claims) {
-      if (c.statusKlaim === "APPROVED") {
-        approvedClaimByItem.set(c.itemId, c);
-      }
-    }
-
-    for (const item of this.items) {
-      const dimTime = buildDimWaktuFromDate(new Date(item.waktuKejadian));
-      if (!this.dimWaktu.has(dimTime.dateKey)) {
-        this.dimWaktu.set(dimTime.dateKey, dimTime);
-      }
-
-      const dimLoc =
-        this.dimLokasi.find((d) => d.locationId === item.locationId && d.isCurrent) ??
-        this.dimLokasi[0];
-      const dimCat =
-        this.dimKategori.find((c) => c.namaKategori === item.kategori) ??
-        this.dimKategori[0];
-
-      const isReturned = item.status === "RETURNED" ? 1 : 0;
-      const approved = approvedClaimByItem.get(item.id);
-      let durasiKembaliJam: number | null = null;
-      if (isReturned === 1) {
-        if (approved?.resolvedAt) {
-          const diffHours =
-            (new Date(approved.resolvedAt).getTime() - new Date(item.createdAt).getTime()) /
-            (1000 * 60 * 60);
-          durasiKembaliJam = Math.max(0.5, Math.round(diffHours * 10) / 10);
-        } else {
-          durasiKembaliJam = 14.5;
-        }
-      }
-
-      const existing = this.factLostFound.get(item.id);
-      if (!existing) {
-        this.factLostFound.set(item.id, {
-          factId: this.nextFactId++,
-          itemId: item.id,
-          dateKey: dimTime.dateKey,
-          locationKey: dimLoc.locationKey,
-          categoryKey: dimCat.categoryKey,
-          tipe: item.tipe,
-          jumlahKasus: 1,
-          isReturned,
-          durasiKembaliJam,
-        });
-        insertedRows++;
-      } else if (
-        existing.isReturned !== isReturned ||
-        existing.durasiKembaliJam !== durasiKembaliJam ||
-        existing.locationKey !== dimLoc.locationKey
-      ) {
-        existing.isReturned = isReturned;
-        existing.durasiKembaliJam = durasiKembaliJam;
-        existing.locationKey = dimLoc.locationKey;
-        updatedRows++;
-      }
-    }
-
-    logs.push(
-      `Load: ${insertedRows} baris fakta baru, ${updatedRows} baris fakta diperbarui (total ${this.factLostFound.size} baris di fact_lost_found).`,
-    );
-
-    return {
-      dbMode: "memory",
-      syncedAt: new Date().toISOString(),
-      sourceItemsCount: this.items.length,
-      dimWaktuCount: this.dimWaktu.size,
-      dimLokasiCount: this.dimLokasi.filter((d) => d.isCurrent).length,
-      dimLokasiScdVersions: this.dimLokasi.length,
-      dimKategoriCount: this.dimKategori.length,
-      factRowsBefore: factBefore,
-      factRowsAfter: this.factLostFound.size,
-      insertedRows,
-      updatedRows,
-      scdEvent,
-      logs,
-    };
-  }
-
-  public getStarSchemaCounts() {
-    return {
-      dimWaktu: this.dimWaktu.size,
-      dimLokasi: this.dimLokasi.length,
-      dimKategori: this.dimKategori.length,
-      factLostFound: this.factLostFound.size,
-    };
-  }
-
-  public getStarSchemaDimensions() {
-    return {
-      dimWaktu: Array.from(this.dimWaktu.values()),
-      dimLokasi: this.dimLokasi.map((d) => ({ ...d })),
-      dimKategori: this.dimKategori.map((c) => ({ ...c })),
-      factCount: this.factLostFound.size,
-    };
-  }
-
-  public queryOlap(params: {
-    mode: OlapGroupingMode;
-    locationGrain: OlapLocationGrain;
-    timeGrain: OlapTimeGrain;
-    sliceTipe: ItemType | "ALL";
-    diceKategori: ItemCategory | "ALL";
-  }): OlapQueryResponse {
-    const locDimByKey = new Map(this.dimLokasi.map((d) => [d.locationKey, d]));
-    const catDimByKey = new Map(this.dimKategori.map((c) => [c.categoryKey, c]));
-
-    interface JoinedFact {
-      lokasi: string;
-      waktu: string;
-      kategori: string;
-      jumlahKasus: number;
-      isReturned: number;
-      durasiKembaliJam: number | null;
-    }
-
-    const joined: JoinedFact[] = [];
-    for (const f of this.factLostFound.values()) {
-      if (params.sliceTipe !== "ALL" && f.tipe !== params.sliceTipe) continue;
-      const cat = catDimByKey.get(f.categoryKey);
-      if (params.diceKategori !== "ALL" && cat?.namaKategori !== params.diceKategori) continue;
-      const loc = locDimByKey.get(f.locationKey);
-      const waktu = this.dimWaktu.get(f.dateKey);
-      if (!loc || !waktu || !cat) continue;
-
-      joined.push({
-        lokasi: params.locationGrain === "fakultas_zona" ? loc.fakultasZona : loc.namaGedung,
-        waktu: params.timeGrain === "semester_akademik" ? waktu.semesterAkademik : waktu.namaBulan,
-        kategori: cat.namaKategori,
-        jumlahKasus: f.jumlahKasus,
-        isReturned: f.isReturned,
-        durasiKembaliJam: f.durasiKembaliJam,
-      });
-    }
-
-    const combinations: Array<[boolean, boolean, boolean]> =
-      params.mode === "ROLLUP"
-        ? [
-            [true, true, true],
-            [true, true, false],
-            [true, false, false],
-            [false, false, false],
-          ]
-        : params.mode === "CUBE"
-          ? [
-              [true, true, true],
-              [true, true, false],
-              [true, false, true],
-              [false, true, true],
-              [true, false, false],
-              [false, true, false],
-              [false, false, true],
-              [false, false, false],
-            ]
-          : [
-              [true, true, false],
-              [true, false, true],
-              [false, true, true],
-              [false, false, false],
-            ];
-
-    const rows: OlapQueryRow[] = [];
-    for (const [useLoc, useTime, useCat] of combinations) {
-      const grouped = new Map<
-        string,
-        {
-          lokasi: string | null;
-          waktu: string | null;
-          kategori: string | null;
-          jumlahKasus: number;
-          jumlahDikembalikan: number;
-          durasiSum: number;
-          durasiCount: number;
-        }
-      >();
-
-      for (const row of joined) {
-        const lVal = useLoc ? row.lokasi : null;
-        const wVal = useTime ? row.waktu : null;
-        const cVal = useCat ? row.kategori : null;
-        const key = `${lVal ?? "__ALL__"}|${wVal ?? "__ALL__"}|${cVal ?? "__ALL__"}`;
-
-        let agg = grouped.get(key);
-        if (!agg) {
-          agg = {
-            lokasi: lVal,
-            waktu: wVal,
-            kategori: cVal,
-            jumlahKasus: 0,
-            jumlahDikembalikan: 0,
-            durasiSum: 0,
-            durasiCount: 0,
-          };
-          grouped.set(key, agg);
-        }
-        agg.jumlahKasus += row.jumlahKasus;
-        agg.jumlahDikembalikan += row.isReturned;
-        if (row.durasiKembaliJam !== null) {
-          agg.durasiSum += row.durasiKembaliJam;
-          agg.durasiCount += 1;
-        }
-      }
-
-      const mask = (useLoc ? 0 : 4) + (useTime ? 0 : 2) + (useCat ? 0 : 1);
-      for (const agg of grouped.values()) {
-        rows.push({
-          lokasi: agg.lokasi,
-          waktu: agg.waktu,
-          kategori: agg.kategori,
-          groupingMask: mask,
-          isSubtotal: mask > 0 && mask < 7,
-          isGrandTotal: mask === 7,
-          jumlahKasus: agg.jumlahKasus,
-          jumlahDikembalikan: agg.jumlahDikembalikan,
-          tingkatKembaliPersen:
-            agg.jumlahKasus > 0
-              ? Math.round((agg.jumlahDikembalikan / agg.jumlahKasus) * 1000) / 10
-              : 0,
-          rataDurasiJam:
-            agg.durasiCount > 0
-              ? Math.round((agg.durasiSum / agg.durasiCount) * 10) / 10
-              : null,
-        });
-      }
-    }
-
-    rows.sort((a, b) => a.groupingMask - b.groupingMask || b.jumlahKasus - a.jumlahKasus);
-
-    const locCol = `dl.${params.locationGrain}`;
-    const timeCol = `dw.${params.timeGrain}`;
-    const groupExpr =
-      params.mode === "ROLLUP"
-        ? `ROLLUP (${locCol}, ${timeCol}, dk.nama_kategori)`
-        : params.mode === "CUBE"
-          ? `CUBE (${locCol}, ${timeCol}, dk.nama_kategori)`
-          : `GROUPING SETS ((${locCol}, ${timeCol}), (${locCol}, dk.nama_kategori), (${timeCol}, dk.nama_kategori), ())`;
-
-    const whereClauses: string[] = [];
-    if (params.sliceTipe !== "ALL") whereClauses.push(`f.tipe = '${params.sliceTipe}'`);
-    if (params.diceKategori !== "ALL") {
-      whereClauses.push(`dk.nama_kategori = '${params.diceKategori}'`);
-    }
-    const whereSql = whereClauses.length > 0 ? `\nWHERE ${whereClauses.join(" AND ")}` : "";
-
-    const sql = `SELECT
-  ${locCol} AS lokasi,
-  ${timeCol} AS waktu,
-  dk.nama_kategori AS kategori,
-  GROUPING(${locCol}, ${timeCol}, dk.nama_kategori) AS grouping_mask,
-  SUM(f.jumlah_kasus)::int AS jumlah_kasus,
-  SUM(f.is_returned)::int AS jumlah_dikembalikan,
-  ROUND(AVG(f.durasi_kembali_jam)::numeric, 1) AS rata_durasi_jam
-FROM fact_lost_found f
-JOIN dim_lokasi dl ON f.location_key = dl.location_key
-JOIN dim_waktu dw ON f.date_key = dw.date_key
-JOIN dim_kategori dk ON f.category_key = dk.category_key${whereSql}
-GROUP BY ${groupExpr}
-ORDER BY grouping_mask ASC, jumlah_kasus DESC;`;
-
-    return {
-      dbMode: "memory",
-      mode: params.mode,
-      locationGrain: params.locationGrain,
-      timeGrain: params.timeGrain,
-      sliceTipe: params.sliceTipe,
-      diceKategori: params.diceKategori,
-      sql,
-      rows,
-      starSchemaCounts: this.getStarSchemaCounts(),
-    };
-  }
 }
 
-declare global {
-  // eslint-disable-next-line no-var
-  var __finditMemoryStore: InMemoryFindItStore | undefined;
-}
+let singletonStore: InMemoryFindItStore | null = null;
 
 export function getMemoryStore(): InMemoryFindItStore {
-  if (!globalThis.__finditMemoryStore) {
-    globalThis.__finditMemoryStore = new InMemoryFindItStore();
+  if (!singletonStore) {
+    singletonStore = new InMemoryFindItStore();
   }
-  return globalThis.__finditMemoryStore;
+  return singletonStore;
 }

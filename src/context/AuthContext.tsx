@@ -10,6 +10,7 @@ import {
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
   AuthProviderMode,
+  AuthRegisterRequest,
   DbMode,
   UpdateProfileRequest,
   User,
@@ -42,8 +43,6 @@ function getSupabaseBrowserClient(): SupabaseClient | null {
   return cachedSupabaseClient;
 }
 
-export type AuthModalMode = "login" | "profile";
-
 export interface AuthContextValue {
   user: User | null;
   token: string | null;
@@ -52,12 +51,13 @@ export interface AuthContextValue {
   dbMode: DbMode;
   demoAuthEnabled: boolean;
   supabaseConfigured: boolean;
-  authModalOpen: boolean;
-  authModalMode: AuthModalMode;
-  openAuthModal: (mode?: AuthModalMode) => void;
-  closeAuthModal: () => void;
+  loginWithCredentials: (
+    identifier: string,
+    password: string,
+    rememberMe?: boolean,
+  ) => Promise<User>;
+  registerAccount: (payload: AuthRegisterRequest) => Promise<User>;
   loginWithDemo: (role: "MAHASISWA" | "PETUGAS") => Promise<User>;
-  loginWithSupabaseEmail: (email: string, password: string) => Promise<User>;
   loginWithSupabaseGoogle: () => Promise<void>;
   updateProfile: (payload: UpdateProfileRequest) => Promise<User>;
   logout: () => Promise<void>;
@@ -76,15 +76,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<boolean>(true);
   const [dbMode, setDbMode] = useState<DbMode>("memory");
   const [demoAuthEnabled, setDemoAuthEnabled] = useState<boolean>(true);
-  const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
-  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>("login");
 
   const applySession = useCallback(
-    (nextUser: User | null, nextToken: string | null, nextProvider: AuthProviderMode | null) => {
+    (
+      nextUser: User | null,
+      nextToken: string | null,
+      nextProvider: AuthProviderMode | null,
+      persist = true,
+    ) => {
       setUser(nextUser);
       setToken(nextToken);
       setProvider(nextProvider);
-      setAuthToken(nextToken);
+      setAuthToken(nextToken, persist);
     },
     [],
   );
@@ -98,7 +101,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setDemoAuthEnabled(health.demoAuthEnabled);
       }
 
-      // 1. Cek sesi Supabase browser bila dikonfigurasi
       const sb = getSupabaseBrowserClient();
       if (sb) {
         const { data } = await sb.auth.getSession();
@@ -109,12 +111,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             applySession(me.user, sbToken, "supabase");
             return;
           } catch {
-            // Lanjut cek token lokal
+            // Lanjut cek sesi lokal
           }
         }
       }
 
-      // 2. Cek token demo/sesi tersimpan di sessionStorage
       const existingToken = getAuthToken();
       if (existingToken) {
         try {
@@ -153,52 +154,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshSession, applySession]);
 
-  const openAuthModal = useCallback(
-    (mode?: AuthModalMode) => {
-      setAuthModalMode(mode ?? (user ? "profile" : "login"));
-      setAuthModalOpen(true);
-    },
-    [user],
-  );
+  const loginWithCredentials = useCallback(
+    async (
+      identifier: string,
+      password: string,
+      rememberMe = true,
+    ): Promise<User> => {
+      // Jika Supabase Auth aktif dan input berupa email, coba Supabase dulu lalu fallback ke /api/auth/login
+      const sb = getSupabaseBrowserClient();
+      if (sb && identifier.includes("@")) {
+        const { data, error } = await sb.auth.signInWithPassword({
+          email: identifier.trim(),
+          password,
+        });
+        if (!error && data.session?.access_token) {
+          const me = await api.getMe(data.session.access_token);
+          applySession(me.user, data.session.access_token, "supabase", rememberMe);
+          toast.success(COPY.toast.loggedIn.title, `Selamat datang, ${me.user.nama}.`);
+          return me.user;
+        }
+      }
 
-  const closeAuthModal = useCallback(() => {
-    setAuthModalOpen(false);
-  }, []);
-
-  const loginWithDemo = useCallback(
-    async (role: "MAHASISWA" | "PETUGAS"): Promise<User> => {
-      const session = await api.demoLogin(role);
-      applySession(session.user, session.token, "demo");
-      toast.success(
-        COPY.states.toast.demoLoggedIn.title,
-        `${session.user.nama} (${role === "PETUGAS" ? "Petugas Kampus" : "Mahasiswa UPNVJT"})`,
-      );
-      setAuthModalOpen(false);
+      const session = await api.login({ identifier: identifier.trim(), password });
+      applySession(session.user, session.token, session.provider, rememberMe);
+      toast.success(COPY.toast.loggedIn.title, `Selamat datang, ${session.user.nama}.`);
       return session.user;
     },
     [applySession, toast],
   );
 
-  const loginWithSupabaseEmail = useCallback(
-    async (email: string, password: string): Promise<User> => {
-      const sb = getSupabaseBrowserClient();
-      if (!sb) {
-        throw new Error(COPY.portal.auth.supabaseNotConfiguredNote);
-      }
-      const { data, error } = await sb.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (error || !data.session?.access_token) {
-        throw new Error(
-          error?.message ?? "Gagal masuk dengan email Supabase. Periksa kredensial Anda.",
-        );
-      }
-      const me = await api.getMe(data.session.access_token);
-      applySession(me.user, data.session.access_token, "supabase");
-      toast.success("Berhasil masuk", `Selamat datang, ${me.user.nama}.`);
-      setAuthModalOpen(false);
-      return me.user;
+  const registerAccount = useCallback(
+    async (payload: AuthRegisterRequest): Promise<User> => {
+      const session = await api.register(payload);
+      applySession(session.user, session.token, session.provider, true);
+      toast.success(
+        COPY.toast.registered.title,
+        `${session.user.nama} (${session.user.npmNim})`,
+      );
+      return session.user;
+    },
+    [applySession, toast],
+  );
+
+  const loginWithDemo = useCallback(
+    async (role: "MAHASISWA" | "PETUGAS"): Promise<User> => {
+      const session = await api.demoLogin(role);
+      applySession(session.user, session.token, "demo", true);
+      toast.success(
+        COPY.toast.loggedIn.title,
+        `${session.user.nama} (${role === "PETUGAS" ? "Petugas Kampus" : "Mahasiswa UPNVJT"})`,
+      );
+      return session.user;
     },
     [applySession, toast],
   );
@@ -206,7 +212,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithSupabaseGoogle = useCallback(async () => {
     const sb = getSupabaseBrowserClient();
     if (!sb) {
-      throw new Error(COPY.portal.auth.supabaseNotConfiguredNote);
+      throw new Error(COPY.auth.supabaseNotConfiguredNote);
     }
     const { error } = await sb.auth.signInWithOAuth({
       provider: "google",
@@ -223,10 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (payload: UpdateProfileRequest): Promise<User> => {
       const res = await api.updateProfile(payload);
       setUser(res.user);
-      toast.success(
-        COPY.states.toast.profileSaved.title,
-        COPY.states.toast.profileSaved.description,
-      );
+      toast.success(COPY.toast.profileSaved.title, COPY.toast.profileSaved.description);
       return res.user;
     },
     [toast],
@@ -238,11 +241,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await sb.auth.signOut().catch(() => {});
     }
     applySession(null, null, null);
-    setAuthModalOpen(false);
-    toast.info(
-      COPY.states.toast.loggedOut.title,
-      COPY.states.toast.loggedOut.description,
-    );
+    toast.info(COPY.toast.loggedOut.title, COPY.toast.loggedOut.description);
   }, [applySession, provider, toast]);
 
   const value = useMemo<AuthContextValue>(
@@ -254,12 +253,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       dbMode,
       demoAuthEnabled,
       supabaseConfigured,
-      authModalOpen,
-      authModalMode,
-      openAuthModal,
-      closeAuthModal,
+      loginWithCredentials,
+      registerAccount,
       loginWithDemo,
-      loginWithSupabaseEmail,
       loginWithSupabaseGoogle,
       updateProfile,
       logout,
@@ -273,12 +269,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       dbMode,
       demoAuthEnabled,
       supabaseConfigured,
-      authModalOpen,
-      authModalMode,
-      openAuthModal,
-      closeAuthModal,
+      loginWithCredentials,
+      registerAccount,
       loginWithDemo,
-      loginWithSupabaseEmail,
       loginWithSupabaseGoogle,
       updateProfile,
       logout,

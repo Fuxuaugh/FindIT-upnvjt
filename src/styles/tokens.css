@@ -1,17 +1,12 @@
 /* ==========================================================================
- * FindIt UPNVJT — Sistem Token Tema CSS Terpusat
+ * FindIt UPNVJT — Sistem Token Tema CSS Terpusat (v2 Modern Product)
  * ==========================================================================
- * Seluruh tampilan warna, permukaan, tipografi, radius, dan bayangan dikendalikan
- * dari satu berkas ini agar tim 10 mahasiswa dapat mengganti identitas warna atau
- * preset tema tanpa merombak komponen UI.
- *
- * Cara mengubah tema default:
- *   1. Ubah nilai pada blok :root / [data-theme="upnvjt"], atau
- *   2. Tambahkan blok [data-theme="nama-baru"] lalu daftarkan di src/context/ThemeContext.tsx.
+ * Seluruh tampilan warna, permukaan, tipografi (Poppins + Plus Jakarta Sans),
+ * radius lembut (8-16px), dan bayangan dikendalikan dari satu berkas ini.
  *
  * 3 Preset Resmi:
- *   - upnvjt  (Default) : Identitas UPN "Veteran" Jawa Timur (Alabaster + Zaitun Veteran + Kuningan)
- *   - neutral           : Akademik Netral (Abu Netral + Biru Arsip + Amber)
+ *   - upnvjt  (Default) : Identitas UPN "Veteran" Jawa Timur (Alabaster + Zaitun + Kuningan)
+ *   - neutral           : Akademik Netral (Abu Netral + Biru Kampus + Amber)
  *   - dark              : Mode Gelap Kontras Tinggi (Obsidian Zaitun + Hijau Hutan + Kuningan Cerah)
  * ========================================================================== */
 
@@ -25,66 +20,67 @@
   --bg-subtle: #EAECE4;
   --bg-subtle-hover: #DFE3D7;
 
-  /* Bidang Arsitektural Gelap (Peta Sektor, Anatomi DBMS, Panel Fokus) */
+  /* Bidang Gelap Zaitun Kampus (Peta Zona, Panel Kepercayaan, Blok Verifikasi) */
   --bg-ink-slab: #1E3A28;
-  --bg-ink-card: #162C1E;
+  --bg-ink-card: #162D1F;
   --bg-ink-elevated: #244732;
 
-  /* --- Garis Batas (Hairline & Surveyor) --- */
+  /* --- Garis Batas --- */
   --border-hairline: #D7DCD2;
-  --border-strong: #B8C2B2;
-  --border-ink: #32543E;
+  --border-strong: #B8C1B1;
+  --border-ink: #335A41;
 
   /* --- Tipografi & Kontras (WCAG AA >= 4.5:1) --- */
-  --text-primary: #141C16;
-  --text-secondary: #3D4C42;
-  --text-muted: #56665B;
+  --text-primary: #131D16;
+  --text-secondary: #4A584E;
+  --text-muted: #5E6B62;
   --text-on-ink: #F4F5F0;
-  --text-on-ink-muted: #B6C9BC;
+  --text-on-ink-muted: #B8CBBF;
   --text-on-brand: #FFFFFF;
 
   /* --- Aksen Identitas Kampus (10%) --- */
   --brand-primary: #244732;
   --brand-primary-hover: #1A3625;
   --brand-primary-active: #142A1D;
-  --brand-primary-soft: #E4ECE6;
+  --brand-primary-soft: #E6F0EA;
   --brand-accent: #B3871E;
-  --brand-accent-text: #845E0B;
+  --brand-accent-text: #8A640E;
   --brand-accent-bright: #D4A73C;
   --brand-accent-soft: #F6F0DF;
 
-  /* --- Status Semantik (Wajib disertai label teks eksplisit) --- */
+  /* --- Status Semantik (Selalu disertai label teks eksplisit) --- */
   --status-returned: #15803D;
-  --status-returned-bg: #E7F5EC;
+  --status-returned-bg: #E6F4EA;
   --status-returned-border: #B6DEC3;
   --status-pending: #9A4407;
-  --status-pending-bg: #FDF2E2;
+  --status-pending-bg: #FEF3C7;
   --status-pending-border: #E8C798;
   --status-lost: #B91C1C;
-  --status-lost-bg: #FCEAEA;
+  --status-lost-bg: #FEE2E2;
   --status-lost-border: #EAB8B8;
   --status-info: #1D4ED8;
   --status-info-bg: #EAF1FE;
   --status-info-border: #B8CEF8;
 
-  /* --- Geometri & Skala --- */
-  --radius-card: 6px;
-  --radius-control: 6px;
+  /* --- Geometri & Skala (Ramah & Modern v2) --- */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-modal: 16px;
 
-  /* --- Tipografi Editorial 2+1 --- */
-  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
-  --font-body: "Public Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* --- Tipografi Modern v2 (Poppins + Plus Jakarta Sans) --- */
+  --font-display: "Poppins", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 
   /* --- Kedalaman & Permukaan Browser --- */
-  --shadow-subtle: 0 1px 2px rgba(20, 28, 22, 0.05);
-  --shadow-card-hover: 0 10px 24px -8px rgba(20, 28, 22, 0.11), 0 2px 6px -2px rgba(20, 28, 22, 0.05);
-  --shadow-popover: 0 14px 34px -10px rgba(20, 28, 22, 0.16), 0 4px 12px -4px rgba(20, 28, 22, 0.06);
+  --shadow-subtle: 0 1px 2px rgba(19, 29, 22, 0.05);
+  --shadow-card-hover: 0 12px 26px -8px rgba(19, 29, 22, 0.1), 0 2px 6px -2px rgba(19, 29, 22, 0.04);
+  --shadow-popover: 0 16px 38px -10px rgba(19, 29, 22, 0.16), 0 4px 12px -4px rgba(19, 29, 22, 0.06);
   --focus-ring: #244732;
   --selection-bg: #244732;
   --selection-text: #FFFFFF;
-  --surveyor-line: rgba(30, 58, 40, 0.065);
-  --surveyor-line-ink: rgba(212, 167, 60, 0.1);
+  --surveyor-line: rgba(30, 58, 40, 0.05);
+  --surveyor-line-ink: rgba(212, 167, 60, 0.08);
 }
 
 /* ==========================================================================
@@ -93,24 +89,24 @@
 [data-theme="neutral"] {
   color-scheme: light;
 
-  --bg-canvas: #F7F7F7;
+  --bg-canvas: #F7F8FA;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #EFEFEF;
-  --bg-subtle-hover: #E4E6E9;
+  --bg-subtle: #EEF0F4;
+  --bg-subtle-hover: #E2E6EC;
 
-  --bg-ink-slab: #1B2430;
-  --bg-ink-card: #131A24;
-  --bg-ink-elevated: #243347;
+  --bg-ink-slab: #1B2638;
+  --bg-ink-card: #131B29;
+  --bg-ink-elevated: #253650;
 
-  --border-hairline: #DCDFE4;
-  --border-strong: #BFC5CE;
-  --border-ink: #324359;
+  --border-hairline: #DCE1E8;
+  --border-strong: #BFC7D3;
+  --border-ink: #324765;
 
   --text-primary: #141921;
-  --text-secondary: #3E4856;
-  --text-muted: #576373;
+  --text-secondary: #414D5E;
+  --text-muted: #5C697B;
   --text-on-ink: #F5F7FA;
-  --text-on-ink-muted: #B4C2D6;
+  --text-on-ink-muted: #B6C5DA;
   --text-on-brand: #FFFFFF;
 
   --brand-primary: #1F3A5F;
@@ -123,26 +119,26 @@
   --brand-accent-soft: #FCF1E3;
 
   --status-returned: #15803D;
-  --status-returned-bg: #E7F5EC;
+  --status-returned-bg: #E6F4EA;
   --status-returned-border: #B6DEC3;
   --status-pending: #9A4407;
-  --status-pending-bg: #FDF2E2;
+  --status-pending-bg: #FEF3C7;
   --status-pending-border: #E8C798;
   --status-lost: #B91C1C;
-  --status-lost-bg: #FCEAEA;
+  --status-lost-bg: #FEE2E2;
   --status-lost-border: #EAB8B8;
   --status-info: #1D4ED8;
   --status-info-bg: #EAF1FE;
   --status-info-border: #B8CEF8;
 
   --shadow-subtle: 0 1px 2px rgba(20, 25, 33, 0.05);
-  --shadow-card-hover: 0 10px 24px -8px rgba(20, 25, 33, 0.11), 0 2px 6px -2px rgba(20, 25, 33, 0.05);
-  --shadow-popover: 0 14px 34px -10px rgba(20, 25, 33, 0.16), 0 4px 12px -4px rgba(20, 25, 33, 0.06);
+  --shadow-card-hover: 0 12px 26px -8px rgba(20, 25, 33, 0.1), 0 2px 6px -2px rgba(20, 25, 33, 0.04);
+  --shadow-popover: 0 16px 38px -10px rgba(20, 25, 33, 0.16), 0 4px 12px -4px rgba(20, 25, 33, 0.06);
   --focus-ring: #1F3A5F;
   --selection-bg: #1F3A5F;
   --selection-text: #FFFFFF;
-  --surveyor-line: rgba(27, 36, 48, 0.055);
-  --surveyor-line-ink: rgba(227, 155, 59, 0.1);
+  --surveyor-line: rgba(27, 38, 56, 0.045);
+  --surveyor-line-ink: rgba(227, 155, 59, 0.08);
 }
 
 /* ==========================================================================
@@ -156,9 +152,9 @@
   --bg-subtle: #111914;
   --bg-subtle-hover: #1D2A22;
 
-  --bg-ink-slab: #234530;
-  --bg-ink-card: #193323;
-  --bg-ink-elevated: #2B543B;
+  --bg-ink-slab: #1D3B29;
+  --bg-ink-card: #142B1D;
+  --bg-ink-elevated: #285138;
 
   --border-hairline: #25342B;
   --border-strong: #374E40;
@@ -174,14 +170,14 @@
   --brand-primary: #3B7A54;
   --brand-primary-hover: #2F6645;
   --brand-primary-active: #275539;
-  --brand-primary-soft: rgba(59, 122, 84, 0.2);
+  --brand-primary-soft: rgba(59, 122, 84, 0.22);
   --brand-accent: #D4A73C;
   --brand-accent-text: #E4BD5B;
   --brand-accent-bright: #E9C66B;
   --brand-accent-soft: rgba(212, 167, 60, 0.16);
 
   --status-returned: #4ADE80;
-  --status-returned-bg: rgba(74, 222, 128, 0.13);
+  --status-returned-bg: rgba(74, 222, 128, 0.14);
   --status-returned-border: rgba(74, 222, 128, 0.3);
   --status-pending: #FBBF24;
   --status-pending-bg: rgba(251, 191, 36, 0.14);
@@ -199,6 +195,6 @@
   --focus-ring: #D4A73C;
   --selection-bg: #D4A73C;
   --selection-text: #0E1410;
-  --surveyor-line: rgba(212, 167, 60, 0.055);
-  --surveyor-line-ink: rgba(233, 198, 107, 0.12);
+  --surveyor-line: rgba(212, 167, 60, 0.045);
+  --surveyor-line-ink: rgba(233, 198, 107, 0.1);
 }

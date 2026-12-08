@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "FindIt UPNVJT — Portal Lost & Found Digital & Lab Basis Data Lanjut (IF221114)",
+  "description": "FindIt UPNVJT — Portal Lost & Found Digital Kampus UPN Veteran Jawa Timur",
   "scripts": {
     "dev": "concurrently -n API,WEB -c green,cyan \"npm run dev:server\" \"npm run dev:client\"",
     "dev:client": "vite",

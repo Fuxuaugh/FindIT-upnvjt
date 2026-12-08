@@ -1,7 +1,4 @@
 import {
-  boolean,
-  date,
-  doublePrecision,
   index,
   integer,
   jsonb,
@@ -14,7 +11,7 @@ import {
 import type { ItemAttributes } from "../shared/types";
 
 // ============================================================================
-// 1. Skema OLTP Inti FindIt UPNVJT (M1.1 + Indeks PostgreSQL Nyata M1.2)
+// Skema Database Operasional FindIt UPNVJT (PostgreSQL / Supabase)
 // ============================================================================
 
 export const users = pgTable(
@@ -25,6 +22,7 @@ export const users = pgTable(
     nama: varchar("nama", { length: 160 }).notNull(),
     npmNim: varchar("npm_nim", { length: 32 }).notNull(),
     emailKampus: varchar("email_kampus", { length: 160 }).notNull().unique(),
+    jenisKelamin: varchar("jenis_kelamin", { length: 16 }),
     noWa: varchar("no_wa", { length: 32 }),
     fakultas: varchar("fakultas", { length: 120 }).notNull(),
     role: varchar("role", { length: 24 }).notNull().default("MAHASISWA"),
@@ -70,11 +68,11 @@ export const items = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    // Composite B-Tree Index untuk penyaringan katalog cepat (Bab 5-7)
+    // Composite B-Tree Index untuk penyaringan katalog cepat
     index("idx_items_tipe_status_kategori").on(table.tipe, table.status, table.kategori),
-    // B-Tree Index untuk pencarian per gedung dan pengurutan linimasa DESC (Bab 5-7)
+    // B-Tree Index untuk pencarian per gedung dan pengurutan linimasa terbaru
     index("idx_items_location_waktu_desc").on(table.locationId, table.waktuKejadian.desc()),
-    // GIN Index pada kolom semi-terstruktur JSONB atribut_khusus (Bab 5-7 & 12)
+    // GIN Index pada kolom atribut detail JSONB
     index("idx_items_atribut_khusus_gin").using("gin", table.atributKhusus),
   ],
 );
@@ -108,7 +106,7 @@ export const itemLogs = pgTable(
     id: serial("id").primaryKey(),
     lsn: integer("lsn").notNull().unique(),
     txId: varchar("tx_id", { length: 64 }).notNull(),
-    opType: varchar("op_type", { length: 24 }).notNull(), // BEGIN | UPDATE | COMMIT | ABORT | CHECKPOINT | CLR
+    opType: varchar("op_type", { length: 24 }).notNull(),
     itemId: integer("item_id").references(() => items.id, { onDelete: "set null" }),
     actorId: integer("actor_id").references(() => users.id, { onDelete: "set null" }),
     statusSebelum: varchar("status_sebelum", { length: 32 }),
@@ -122,85 +120,8 @@ export const itemLogs = pgTable(
   ],
 );
 
-// ============================================================================
-// 2. Skema Bintang Data Warehouse — Bab 13 (M1.3)
-// ============================================================================
-
-export const dimWaktu = pgTable(
-  "dim_waktu",
-  {
-    dateKey: integer("date_key").primaryKey(), // Format YYYYMMDD
-    tanggal: date("tanggal").notNull().unique(),
-    bulan: integer("bulan").notNull(),
-    namaBulan: varchar("nama_bulan", { length: 32 }).notNull(),
-    kuartal: varchar("kuartal", { length: 16 }).notNull(),
-    tahun: integer("tahun").notNull(),
-    semesterAkademik: varchar("semester_akademik", { length: 48 }).notNull(),
-  },
-  (table) => [index("idx_dim_waktu_semester").on(table.semesterAkademik, table.bulan)],
-);
-
-export const dimLokasi = pgTable(
-  "dim_lokasi",
-  {
-    locationKey: serial("location_key").primaryKey(),
-    locationId: integer("location_id")
-      .notNull()
-      .references(() => locations.id, { onDelete: "restrict" }),
-    kodeGedung: varchar("kode_gedung", { length: 32 }).notNull(),
-    namaGedung: varchar("nama_gedung", { length: 160 }).notNull(),
-    fakultasZona: varchar("fakultas_zona", { length: 120 }).notNull(),
-    versiScd: integer("versi_scd").notNull().default(1),
-    isCurrent: boolean("is_current").notNull().default(true),
-    effectiveFrom: timestamp("effective_from", { withTimezone: true }).defaultNow().notNull(),
-    effectiveTo: timestamp("effective_to", { withTimezone: true }),
-  },
-  (table) => [
-    index("idx_dim_lokasi_loc_current").on(table.locationId, table.isCurrent),
-    index("idx_dim_lokasi_zona").on(table.fakultasZona),
-  ],
-);
-
-export const dimKategori = pgTable("dim_kategori", {
-  categoryKey: serial("category_key").primaryKey(),
-  namaKategori: varchar("nama_kategori", { length: 48 }).notNull().unique(),
-  tingkatUrgensi: varchar("tingkat_urgensi", { length: 24 }).notNull(),
-});
-
-export const factLostFound = pgTable(
-  "fact_lost_found",
-  {
-    factId: serial("fact_id").primaryKey(),
-    itemId: integer("item_id")
-      .notNull()
-      .unique()
-      .references(() => items.id, { onDelete: "cascade" }),
-    dateKey: integer("date_key")
-      .notNull()
-      .references(() => dimWaktu.dateKey, { onDelete: "restrict" }),
-    locationKey: integer("location_key")
-      .notNull()
-      .references(() => dimLokasi.locationKey, { onDelete: "restrict" }),
-    categoryKey: integer("category_key")
-      .notNull()
-      .references(() => dimKategori.categoryKey, { onDelete: "restrict" }),
-    tipe: varchar("tipe", { length: 16 }).notNull(), // HILANG | TEMUAN
-    jumlahKasus: integer("jumlah_kasus").notNull().default(1),
-    isReturned: integer("is_returned").notNull().default(0), // 0 atau 1
-    durasiKembaliJam: doublePrecision("durasi_kembali_jam"),
-  },
-  (table) => [
-    index("idx_fact_dims").on(table.dateKey, table.locationKey, table.categoryKey),
-    index("idx_fact_tipe").on(table.tipe),
-  ],
-);
-
 export type UserRow = typeof users.$inferSelect;
 export type LocationRow = typeof locations.$inferSelect;
 export type ItemRow = typeof items.$inferSelect;
 export type ClaimRow = typeof claims.$inferSelect;
 export type ItemLogRow = typeof itemLogs.$inferSelect;
-export type DimWaktuRow = typeof dimWaktu.$inferSelect;
-export type DimLokasiRow = typeof dimLokasi.$inferSelect;
-export type DimKategoriRow = typeof dimKategori.$inferSelect;
-export type FactLostFoundRow = typeof factLostFound.$inferSelect;
