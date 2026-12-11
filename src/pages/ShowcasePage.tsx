@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, ChevronDown, Search } from "lucide-react";
 import type { ItemPublic, Location, MetricsResponse } from "../../shared/types";
 import { COPY } from "../content/copy";
 import { api, formatRelativeTimeId } from "../lib/api";
 import { GSAP_EASE_DECEL, usePrefersReducedMotion } from "../motion/presets";
+import { useSmoothScroll } from "../motion/SmoothScrollProvider";
 import { Button } from "../components/ui/Button";
 import {
   InlineErrorBanner,
@@ -15,7 +17,7 @@ import {
 import { ItemPhotoPlate } from "../components/ui/ItemPhotoPlate";
 import { StatusLabel } from "../components/ui/StatusLabel";
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 interface CampusZoneCard {
   id: string;
@@ -63,7 +65,11 @@ function padTwo(n: number): string {
 export default function ShowcasePage() {
   const navigate = useNavigate();
   const prefersReduced = usePrefersReducedMotion();
+  const { scrollTo, refreshScrollTrigger } = useSmoothScroll();
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const heroBgRef = useRef<HTMLImageElement | null>(null);
+  const heroContentRef = useRef<HTMLDivElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
 
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -102,6 +108,14 @@ export default function ShowcasePage() {
     void loadShowcase();
   }, []);
 
+  useEffect(() => {
+    if (loading) return;
+    const frame = window.requestAnimationFrame(() => {
+      refreshScrollTrigger();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [loading, refreshScrollTrigger]);
+
   useGSAP(
     () => {
       if (prefersReduced) return;
@@ -113,6 +127,30 @@ export default function ShowcasePage() {
         ease: GSAP_EASE_DECEL,
         clearProps: "transform,opacity",
       });
+
+      if (sheetRef.current && heroBgRef.current && heroContentRef.current) {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sheetRef.current,
+            start: "top bottom",
+            end: "top top",
+            scrub: true,
+          },
+        });
+
+        tl.fromTo(
+          heroBgRef.current,
+          { yPercent: -4, scale: 1.04 },
+          { yPercent: 10, scale: 1.12, ease: "none" },
+          0,
+        );
+
+        tl.to(
+          heroContentRef.current,
+          { y: -40, opacity: 0.2, ease: "none" },
+          0,
+        );
+      }
     },
     { scope: containerRef, dependencies: [prefersReduced] },
   );
@@ -177,29 +215,45 @@ export default function ShowcasePage() {
   };
 
   return (
-    <div ref={containerRef} className="w-full">
+    <div ref={containerRef} className="relative isolate w-full">
       {/* ====================================================================
-       * 1. HERO SECTION — Split Alabaster & Deep Olive Campus Zone Board
+       * 1. PARALLAX HERO SECTION — 12-Column Split di Atas Twin Tower UPNVJT
        * ==================================================================== */}
-      <section className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-        <div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-12">
-          {/* Kolom Kiri: Headline, Search Bar & 4 Metrik Operasional */}
-          <div className="flex flex-col justify-between px-4 py-10 sm:px-6 lg:col-span-7 lg:px-10 lg:py-14">
-            <div>
-              <h1 className="hero-reveal font-display text-[36px] font-bold leading-[1.12] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px] lg:text-[52px]">
+      <section className="relative z-0 flex min-h-[calc(100svh-56px)] w-full flex-col justify-center overflow-hidden bg-[#0f2217] lg:sticky lg:top-[72px] lg:min-h-[calc(100svh-72px)]">
+        <img
+          ref={heroBgRef}
+          src="/assets/hero-upnvjt.jpg"
+          alt='Gedung Twin Tower Kampus UPN "Veteran" Jawa Timur'
+          fetchPriority="high"
+          className="pointer-events-none absolute -top-[10%] left-0 h-[120%] w-full object-cover object-[center_42%] will-change-transform"
+        />
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b1b12]/38 via-[#0d1f15]/52 to-[#0b1b12]/82"
+        />
+
+        <div
+          ref={heroContentRef}
+          className="relative z-10 mx-auto w-full max-w-[1440px] px-4 pt-8 pb-16 sm:px-6 sm:pt-10 sm:pb-20 lg:px-10 lg:py-12 lg:pb-24"
+        >
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            {/* Kolom Kiri: Headline, Search Bar & Pintasan Populer */}
+            <div className="flex flex-col lg:col-span-7">
+              <h1 className="hero-reveal font-display text-[36px] font-bold leading-[1.12] tracking-[-0.03em] text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.35)] sm:text-[44px] lg:text-[50px]">
                 {COPY.home.heroTitleLine1}
                 <br />
                 {COPY.home.heroTitleLine2}
               </h1>
 
-              <p className="hero-reveal mt-5 max-w-[54ch] text-[15.5px] leading-relaxed text-[var(--text-secondary)] sm:text-[16px]">
+              <p className="hero-reveal mt-4 max-w-[54ch] text-[15px] leading-relaxed text-white/90 drop-shadow-[0_1px_10px_rgba(0,0,0,0.3)] sm:text-[16px]">
                 {COPY.home.heroSubtitle}
               </p>
 
               {/* Bilah Pencarian Utama */}
               <form
                 onSubmit={handleHeroSearch}
-                className="hero-reveal mt-7 flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 shadow-[var(--shadow-card)] sm:flex-row sm:items-center"
+                className="hero-reveal mt-6 flex flex-col gap-2 rounded-[var(--radius-card)] border border-white/25 bg-[var(--bg-surface)]/95 p-2 shadow-[0_18px_40px_rgba(0,0,0,0.28)] backdrop-blur-md sm:flex-row sm:items-center"
               >
                 <div className="relative flex flex-1 items-center">
                   <Search
@@ -225,7 +279,7 @@ export default function ShowcasePage() {
                   value={selectedBuilding}
                   onChange={(e) => setSelectedBuilding(e.target.value)}
                   aria-label="Filter gedung kampus"
-                  className="h-11 rounded-[var(--radius-control)] bg-[var(--bg-subtle)] px-3 text-[13.5px] font-medium text-[var(--text-primary)] sm:w-[175px] sm:bg-transparent focus:outline-none cursor-pointer"
+                  className="h-11 py-0 leading-normal rounded-[var(--radius-control)] bg-[var(--bg-subtle)] px-3 text-[13.5px] font-medium text-[var(--text-primary)] sm:w-[175px] sm:bg-transparent focus:outline-none cursor-pointer"
                 >
                   <option value="">Semua Gedung</option>
                   {locations.map((loc) => (
@@ -241,13 +295,13 @@ export default function ShowcasePage() {
               </form>
 
               {/* Pintasan Sektor Populer */}
-              <div className="hero-reveal mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[var(--text-muted)]">
-                <span className="font-medium text-[var(--text-secondary)]">Populer:</span>
+              <div className="hero-reveal mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-white/80">
+                <span className="font-medium text-white">Populer:</span>
                 {popularBuildings.map((b, idx) => (
                   <span key={b.code} className="inline-flex items-center gap-2">
                     <Link
                       to={`/katalog?kodeGedung=${encodeURIComponent(b.code)}`}
-                      className="hover:text-[var(--brand-primary)] hover:underline transition-colors tabular-nums"
+                      className="hover:text-[var(--brand-accent-bright)] hover:underline transition-colors tabular-nums"
                     >
                       {b.label} ({b.count})
                     </Link>
@@ -257,10 +311,153 @@ export default function ShowcasePage() {
                   </span>
                 ))}
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (sheetRef.current) {
+                    scrollTo(sheetRef.current, { offset: -72 });
+                  }
+                }}
+                className="hero-reveal mt-6 lg:mt-8 inline-flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-white/80 hover:text-white transition-colors cursor-pointer"
+              >
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                <span>Gulir untuk melihat metrik & temuan terbaru</span>
+              </button>
             </div>
 
-            {/* 4 Metrik Operasional Kampus */}
-            <div className="hero-reveal mt-10 grid grid-cols-2 gap-y-6 border-t border-[var(--border-hairline)] pt-7 sm:grid-cols-4">
+            {/* Kolom Kanan: Zona Kampus UPNVJT tanpa blok background hijau */}
+            <div className="hero-reveal bg-transparent lg:col-span-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-[17px] font-semibold tracking-[-0.01em] text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
+                  {COPY.home.zonesHeading}
+                </h2>
+                <Link
+                  to="/katalog"
+                  className="text-[12.5px] font-semibold text-[var(--brand-accent-bright)] drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)] hover:underline"
+                >
+                  Lihat 9 gedung
+                </Link>
+              </div>
+
+              {/* Peta Zona Kampus Interaktif 2x2 (Transparan di atas foto) */}
+              <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {CAMPUS_ZONES.map((zone) => {
+                  const isSelected = zone.id === activeZone.id;
+                  const totalZoneCount = zone.buildingCodes.reduce(
+                    (sum, code) => sum + (countsByCode.get(code) ?? 0),
+                    0,
+                  );
+                  return (
+                    <button
+                      key={zone.id}
+                      type="button"
+                      onClick={() => setActiveZoneId(zone.id)}
+                      aria-pressed={isSelected}
+                      className={[
+                        "rounded-[var(--radius-card)] p-3.5 text-left transition-all duration-150 cursor-pointer",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-accent-bright)]",
+                        isSelected
+                          ? "border-[1.5px] border-[var(--brand-accent-bright)] bg-black/32 backdrop-blur-[6px] ring-1 ring-[var(--brand-accent-bright)]/30"
+                          : "border border-white/25 bg-black/20 backdrop-blur-[4px] hover:border-white/50 hover:bg-black/30",
+                      ].join(" ")}
+                    >
+                      <p
+                        className={[
+                          "text-[11.5px] font-semibold",
+                          isSelected
+                            ? "text-[var(--brand-accent-bright)]"
+                            : "text-white/75",
+                        ].join(" ")}
+                      >
+                        {zone.tag}
+                      </p>
+                      <p className="mt-1 font-display text-[15px] font-semibold leading-snug text-white">
+                        {zone.title}
+                      </p>
+                      <p className="mt-2 text-[12px] tabular-nums text-white/80">
+                        {padTwo(totalZoneCount)} kasus · {zone.subtitle}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Kartu Pratinjau Barang Sorotan di Zona Aktif */}
+              {featuredItem && (
+                <div className="mt-3.5 rounded-[var(--radius-card)] border border-white/22 bg-black/28 p-4 backdrop-blur-[8px]">
+                  <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                    <span className="font-semibold text-[var(--brand-accent-bright)]">
+                      {featuredItem.tipe === "TEMUAN" ? "Temuan Terbaru" : "Hilang Terbaru"} ·{" "}
+                      {featuredItem.location?.kodeGedung ?? "UPNVJT"} ·{" "}
+                      {formatRelativeTimeId(featuredItem.waktuKejadian)}
+                    </span>
+                    <span className="tabular-nums text-white/75">
+                      ID #{featuredItem.id}
+                    </span>
+                  </div>
+
+                  <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-center">
+                    <div className="sm:col-span-5">
+                      <ItemPhotoPlate
+                        src={featuredItem.fotoUrl}
+                        alt={featuredItem.namaBarang}
+                        category={featuredItem.kategori}
+                        buildingCode={featuredItem.location?.kodeGedung}
+                        onInk
+                        priority
+                      />
+                    </div>
+                    <div className="sm:col-span-7">
+                      <h3 className="font-display text-[16.5px] font-bold leading-snug text-white">
+                        {featuredItem.namaBarang}
+                      </h3>
+                      <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-white/80">
+                        {featuredItem.deskripsiPublik}
+                      </p>
+                      <p className="mt-2 text-[11.5px] text-white/70">
+                        Pertanyaan verifikasi rahasia aktif
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-3 text-[12.5px]">
+                    <span className="text-white/75">
+                      {featuredItem.kategori} · {featuredItem.location?.namaGedung.split("—")[0].trim()}
+                    </span>
+                    <Link
+                      to={`/katalog/${featuredItem.id}`}
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--brand-accent-bright)] hover:underline"
+                    >
+                      <span>Detail & Ajukan Klaim</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+       * 2. RISING ROUNDED CONTENT SHEET
+       * ==================================================================== */}
+      <div
+        ref={sheetRef}
+        className="relative z-10 -mt-8 sm:-mt-12 min-h-screen rounded-t-[28px] sm:rounded-t-[40px] border-t border-[var(--border-hairline)]/70 bg-[var(--bg-canvas)] shadow-[0_-22px_54px_rgba(9,19,13,0.26)]"
+      >
+        {/* Top Sheet Handle Indicator */}
+        <div aria-hidden="true" className="flex justify-center pt-3.5 pb-1">
+          <span className="h-1.5 w-12 rounded-full bg-[var(--border-strong)]/65" />
+        </div>
+
+        {/* ------------------------------------------------------------------
+         * 2A. 4 Metrik Operasional Kampus
+         * ------------------------------------------------------------------ */}
+        <section className="border-b border-[var(--border-hairline)]">
+          <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
+            <div className="grid grid-cols-2 gap-y-6 sm:grid-cols-4">
               <div className="pr-4 sm:border-r sm:border-[var(--border-hairline)]">
                 <p className="font-display text-[30px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
                   {metrics ? padTwo(metrics.hilangAktif) : "--"}
@@ -310,252 +507,143 @@ export default function ShowcasePage() {
               </div>
             </div>
           </div>
+        </section>
 
-          {/* Kolom Kanan: Panel Zona Kampus Olive + Kartu Pratinjau Spesimen */}
-          <div className="bg-[var(--bg-ink-slab)] px-4 py-8 text-[var(--text-on-ink)] sm:px-6 lg:col-span-5 lg:px-8 lg:py-10">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-[17px] font-semibold tracking-[-0.01em] text-[var(--text-on-ink)]">
-                {COPY.home.zonesHeading}
-              </h2>
-              <Link
-                to="/katalog"
-                className="text-[12.5px] font-medium text-[var(--brand-accent-bright)] hover:underline"
-              >
-                Lihat 9 gedung
-              </Link>
+        {/* ------------------------------------------------------------------
+         * 2B. BARANG HILANG & TEMUAN TERBARU (4-Column Grid)
+         * ------------------------------------------------------------------ */}
+        <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-10 lg:py-14">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] text-[var(--text-primary)] sm:text-[28px]">
+              {COPY.home.latestHeading}
+            </h2>
+            <Link
+              to="/katalog"
+              className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--brand-primary)] hover:underline"
+            >
+              <span>{COPY.home.latestLink}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {error && (
+            <div className="mt-6">
+              <InlineErrorBanner
+                message={error}
+                onRetry={() => void loadShowcase()}
+              />
             </div>
+          )}
 
-            {/* Peta Zona Kampus Interaktif 2x2 */}
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {CAMPUS_ZONES.map((zone) => {
-                const isSelected = zone.id === activeZone.id;
-                const totalZoneCount = zone.buildingCodes.reduce(
-                  (sum, code) => sum + (countsByCode.get(code) ?? 0),
-                  0,
-                );
+          {loading ? (
+            <div className="mt-6">
+              <SkeletonCardGrid count={4} />
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {latestItems.map((item) => {
+                const statusKey =
+                  item.status === "RETURNED"
+                    ? "DIKEMBALIKAN"
+                    : item.status === "CLAIMED"
+                      ? "VERIFIKASI"
+                      : item.tipe;
                 return (
-                  <button
-                    key={zone.id}
-                    type="button"
-                    onClick={() => setActiveZoneId(zone.id)}
-                    aria-pressed={isSelected}
-                    className={[
-                      "rounded-[var(--radius-card)] border p-4 text-left transition-all duration-150 cursor-pointer",
-                      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-accent-bright)]",
-                      isSelected
-                        ? "border-[var(--brand-accent-bright)] bg-[var(--bg-ink-elevated)]"
-                        : "border-[var(--border-ink)] bg-[var(--bg-ink-card)] hover:border-[var(--brand-accent)]/60",
-                    ].join(" ")}
+                  <Link
+                    key={item.id}
+                    to={`/katalog/${item.id}`}
+                    className="card-interactive group block rounded-[var(--radius-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                   >
-                    <p
-                      className={[
-                        "text-[11.5px] font-semibold",
-                        isSelected
-                          ? "text-[var(--brand-accent-bright)]"
-                          : "text-[var(--text-on-ink-muted)]",
-                      ].join(" ")}
-                    >
-                      {zone.tag}
-                    </p>
-                    <p className="mt-1.5 font-display text-[15.5px] font-semibold leading-snug text-[var(--text-on-ink)]">
-                      {zone.title}
-                    </p>
-                    <p className="mt-2.5 text-[12px] tabular-nums text-[var(--text-on-ink-muted)]">
-                      {padTwo(totalZoneCount)} kasus · {zone.subtitle}
-                    </p>
-                  </button>
+                    <article className="card-surface flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]">
+                      <ItemPhotoPlate
+                        src={item.fotoUrl}
+                        alt={item.namaBarang}
+                        category={item.kategori}
+                        buildingCode={item.location?.kodeGedung}
+                        framed={false}
+                        priority
+                        className="border-b border-[var(--border-hairline)]"
+                      />
+                      <div className="flex flex-1 flex-col p-4">
+                        <div className="flex items-center gap-1.5 text-[11.5px] text-[var(--text-muted)]">
+                          <StatusLabel status={statusKey} showMarker={false} />
+                          <span>·</span>
+                          <span className="font-medium tabular-nums">
+                            {item.location?.kodeGedung ?? "UPNVJT"}
+                          </span>
+                          <span>·</span>
+                          <span className="truncate">
+                            {formatRelativeTimeId(item.waktuKejadian)}
+                          </span>
+                        </div>
+
+                        <h3 className="mt-2 line-clamp-2 font-display text-[15.5px] font-bold leading-snug text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors">
+                          {item.namaBarang}
+                        </h3>
+
+                        <p className="mt-1.5 text-[13px] text-[var(--text-secondary)]">
+                          {item.kategori} · {item.location?.namaGedung.split("—")[0].trim()}
+                        </p>
+
+                        <div className="mt-auto flex items-center justify-between border-t border-[var(--border-hairline)] pt-3 text-[12px] text-[var(--text-muted)]">
+                          <span className="truncate">
+                            {item.status === "CLAIMED"
+                              ? "Klaim sedang diverifikasi"
+                              : item.status === "RETURNED"
+                                ? "Serah terima selesai"
+                                : "Verifikasi rahasia aktif"}
+                          </span>
+                          <span className="shrink-0 font-semibold tabular-nums text-[var(--text-secondary)]">
+                            ID #{item.id}
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+                  </Link>
                 );
               })}
             </div>
+          )}
+        </section>
 
-            {/* Kartu Pratinjau Barang Sorotan di Zona Aktif */}
-            {featuredItem && (
-              <div className="mt-5 rounded-[var(--radius-card)] border border-[var(--border-ink)] bg-[var(--bg-ink-card)] p-4">
-                <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-on-ink-muted)]">
-                  <span className="font-semibold text-[var(--brand-accent-bright)]">
-                    {featuredItem.tipe === "TEMUAN" ? "Temuan Terbaru" : "Hilang Terbaru"} ·{" "}
-                    {featuredItem.location?.kodeGedung ?? "UPNVJT"} ·{" "}
-                    {formatRelativeTimeId(featuredItem.waktuKejadian)}
-                  </span>
-                  <span className="tabular-nums">ID #{featuredItem.id}</span>
-                </div>
+        {/* ------------------------------------------------------------------
+         * 2C. EMPAT LANGKAH MUDAH MENGEMBALIKAN BARANG (Deep Olive Band)
+         * ------------------------------------------------------------------ */}
+        <section className="bg-[var(--bg-ink-slab)] py-14 text-[var(--text-on-ink)]">
+          <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
+            <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] text-[var(--text-on-ink)] sm:text-[28px]">
+              {COPY.home.workflowHeading}
+            </h2>
 
-                <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-center">
-                  <div className="sm:col-span-5">
-                    <ItemPhotoPlate
-                      src={featuredItem.fotoUrl}
-                      alt={featuredItem.namaBarang}
-                      category={featuredItem.kategori}
-                      buildingCode={featuredItem.location?.kodeGedung}
-                      onInk
-                      priority
-                    />
-                  </div>
-                  <div className="sm:col-span-7">
-                    <h3 className="font-display text-[16.5px] font-bold leading-snug text-[var(--text-on-ink)]">
-                      {featuredItem.namaBarang}
-                    </h3>
-                    <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--text-on-ink-muted)]">
-                      {featuredItem.deskripsiPublik}
-                    </p>
-                    <p className="mt-2 text-[11.5px] text-[var(--text-on-ink-muted)]">
-                      Pertanyaan verifikasi rahasia aktif
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-[var(--border-ink)] pt-3 text-[12.5px]">
-                  <span className="text-[var(--text-on-ink-muted)]">
-                    {featuredItem.kategori} · {featuredItem.location?.namaGedung.split("—")[0].trim()}
-                  </span>
-                  <Link
-                    to={`/katalog/${featuredItem.id}`}
-                    className="inline-flex items-center gap-1 font-semibold text-[var(--brand-accent-bright)] hover:underline"
+            <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {COPY.home.workflowSteps.map((step) => {
+                const highlighted = "highlight" in step && step.highlight;
+                return (
+                  <div
+                    key={step.tag}
+                    className={[
+                      "rounded-[var(--radius-card)] border p-6",
+                      highlighted
+                        ? "border-[var(--brand-accent-bright)] bg-[var(--bg-ink-elevated)]"
+                        : "border-[var(--border-ink)] bg-[var(--bg-ink-card)]",
+                    ].join(" ")}
                   >
-                    <span>Detail & Ajukan Klaim</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            )}
+                    <p className="text-[12px] font-semibold text-[var(--brand-accent-bright)]">
+                      {step.tag}
+                    </p>
+                    <h3 className="mt-2 font-display text-[17px] font-bold leading-snug text-[var(--text-on-ink)]">
+                      {step.title}
+                    </h3>
+                    <p className="mt-3 text-[13.5px] leading-relaxed text-[var(--text-on-ink-muted)]">
+                      {step.body}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
-
-      {/* ====================================================================
-       * 2. BARANG HILANG & TEMUAN TERBARU (4-Column Grid)
-       * ==================================================================== */}
-      <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-10 lg:py-14">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] text-[var(--text-primary)] sm:text-[28px]">
-            {COPY.home.latestHeading}
-          </h2>
-          <Link
-            to="/katalog"
-            className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--brand-primary)] hover:underline"
-          >
-            <span>{COPY.home.latestLink}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
-
-        {error && (
-          <div className="mt-6">
-            <InlineErrorBanner
-              message={error}
-              onRetry={() => void loadShowcase()}
-            />
-          </div>
-        )}
-
-        {loading ? (
-          <div className="mt-6">
-            <SkeletonCardGrid count={4} />
-          </div>
-        ) : (
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {latestItems.map((item) => {
-              const statusKey =
-                item.status === "RETURNED"
-                  ? "DIKEMBALIKAN"
-                  : item.status === "CLAIMED"
-                    ? "VERIFIKASI"
-                    : item.tipe;
-              return (
-                <Link
-                  key={item.id}
-                  to={`/katalog/${item.id}`}
-                  className="card-interactive group block rounded-[var(--radius-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-                >
-                  <article className="card-surface flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)]">
-                    <ItemPhotoPlate
-                      src={item.fotoUrl}
-                      alt={item.namaBarang}
-                      category={item.kategori}
-                      buildingCode={item.location?.kodeGedung}
-                      framed={false}
-                      priority
-                      className="border-b border-[var(--border-hairline)]"
-                    />
-                    <div className="flex flex-1 flex-col p-4">
-                      <div className="flex items-center gap-1.5 text-[11.5px] text-[var(--text-muted)]">
-                        <StatusLabel status={statusKey} showMarker={false} />
-                        <span>·</span>
-                        <span className="font-medium tabular-nums">
-                          {item.location?.kodeGedung ?? "UPNVJT"}
-                        </span>
-                        <span>·</span>
-                        <span className="truncate">
-                          {formatRelativeTimeId(item.waktuKejadian)}
-                        </span>
-                      </div>
-
-                      <h3 className="mt-2 line-clamp-2 font-display text-[15.5px] font-bold leading-snug text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] transition-colors">
-                        {item.namaBarang}
-                      </h3>
-
-                      <p className="mt-1.5 text-[13px] text-[var(--text-secondary)]">
-                        {item.kategori} · {item.location?.namaGedung.split("—")[0].trim()}
-                      </p>
-
-                      <div className="mt-auto flex items-center justify-between border-t border-[var(--border-hairline)] pt-3 text-[12px] text-[var(--text-muted)]">
-                        <span className="truncate">
-                          {item.status === "CLAIMED"
-                            ? "Klaim sedang diverifikasi"
-                            : item.status === "RETURNED"
-                              ? "Serah terima selesai"
-                              : "Verifikasi rahasia aktif"}
-                        </span>
-                        <span className="shrink-0 font-semibold tabular-nums text-[var(--text-secondary)]">
-                          ID #{item.id}
-                        </span>
-                      </div>
-                    </div>
-                  </article>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* ====================================================================
-       * 3. EMPAT LANGKAH MUDAH MENGEMBALIKAN BARANG (Deep Olive Band)
-       * ==================================================================== */}
-      <section className="bg-[var(--bg-ink-slab)] py-14 text-[var(--text-on-ink)]">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-          <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] text-[var(--text-on-ink)] sm:text-[28px]">
-            {COPY.home.workflowHeading}
-          </h2>
-
-          <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {COPY.home.workflowSteps.map((step) => {
-              const highlighted = "highlight" in step && step.highlight;
-              return (
-                <div
-                  key={step.tag}
-                  className={[
-                    "rounded-[var(--radius-card)] border p-6",
-                    highlighted
-                      ? "border-[var(--brand-accent-bright)] bg-[var(--bg-ink-elevated)]"
-                      : "border-[var(--border-ink)] bg-[var(--bg-ink-card)]",
-                  ].join(" ")}
-                >
-                  <p className="text-[12px] font-semibold text-[var(--brand-accent-bright)]">
-                    {step.tag}
-                  </p>
-                  <h3 className="mt-2 font-display text-[17px] font-bold leading-snug text-[var(--text-on-ink)]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-3 text-[13.5px] leading-relaxed text-[var(--text-on-ink-muted)]">
-                    {step.body}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
