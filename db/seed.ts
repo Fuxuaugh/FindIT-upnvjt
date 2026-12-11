@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import * as schema from "./schema.js";
 import { buildSeedDataset } from "./seed-data.js";
+import { CREATE_LAPORAN_BARANG_FUNCTION_SQL } from "./sql-functions.js";
 
 function hashSeedPassword(plain: string, uid: string): string {
   const salt = crypto.createHash("sha256").update(`findit-seed-salt:${uid}`).digest("hex").slice(0, 24);
@@ -161,6 +162,9 @@ async function main() {
         `[db:seed] Tabel items sudah memiliki ${existingItemsCount} baris; melewati insert duplikat (gunakan --reset untuk mengisi ulang).`,
       );
     }
+
+    await pool.query(CREATE_LAPORAN_BARANG_FUNCTION_SQL);
+    console.log("[db:seed] Stored function public.fn_laporan_barang berhasil dipasang.");
 
     await pool.query(`
       ANALYZE users;

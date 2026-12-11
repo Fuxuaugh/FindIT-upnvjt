@@ -444,3 +444,57 @@ export interface AdminExplainResultResponse {
   planLines: string[];
   rawPlanJson: unknown;
 }
+
+export type PickupStatusFilter = "SUDAH_DIAMBIL" | "BELUM_DIAMBIL";
+
+export interface AdminReportFilters {
+  tanggalAwal?: string;
+  tanggalAkhir?: string;
+  bulan?: number;
+  tahun?: number;
+  kategori?: ItemCategory;
+  kodeGedung?: string;
+  statusAmbil?: PickupStatusFilter;
+  tipe?: ItemType;
+}
+
+export interface AdminReportRow {
+  id: number;
+  tipe: ItemType;
+  namaBarang: string;
+  kategori: ItemCategory;
+  status: ItemStatus;
+  statusPengambilan: "Sudah Diambil" | "Belum Diambil";
+  kodeGedung: string;
+  namaGedung: string;
+  fakultasZona: string;
+  pelaporNama: string;
+  waktuKejadian: string;
+  bulanKejadian: number;
+  tahunKejadian: number;
+}
+
+export interface AdminReportSummary {
+  totalRows: number;
+  sudahDiambil: number;
+  belumDiambil: number;
+  hilang: number;
+  temuan: number;
+  tingkatDiambilPersen: number;
+}
+
+export interface AdminReportResponse {
+  dbMode: DbMode;
+  sqlFunctionUsed: boolean;
+  executionTimeMs: number;
+  filters: AdminReportFilters;
+  availableYears: number[];
+  summary: AdminReportSummary;
+  generatedSql: {
+    functionCall: string;
+    equivalentWhereSql: string;
+    whereConditions: string[];
+    functionDefinition: string;
+  };
+  rows: AdminReportRow[];
+}

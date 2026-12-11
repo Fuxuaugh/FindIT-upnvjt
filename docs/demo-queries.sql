@@ -177,3 +177,86 @@ FROM locations l
 LEFT JOIN items i ON i.location_id = l.id
 GROUP BY l.id, l.kode_gedung, l.nama_gedung
 ORDER BY peringkat ASC;
+
+
+-- ----------------------------------------------------------------------------
+-- FUNGSI SQL LAPORAN DINAMIS BERPARAMETER (Input User Admin Panel)
+-- ----------------------------------------------------------------------------
+
+-- 14. Definisi PostgreSQL Stored Function fn_laporan_barang
+CREATE OR REPLACE FUNCTION public.fn_laporan_barang(
+  p_tanggal_awal DATE DEFAULT NULL,
+  p_tanggal_akhir DATE DEFAULT NULL,
+  p_bulan INT DEFAULT NULL,
+  p_tahun INT DEFAULT NULL,
+  p_kategori TEXT DEFAULT NULL,
+  p_kode_gedung TEXT DEFAULT NULL,
+  p_status_ambil TEXT DEFAULT NULL,
+  p_tipe TEXT DEFAULT NULL
+)
+RETURNS TABLE (
+  id INT,
+  tipe VARCHAR(16),
+  nama_barang VARCHAR(200),
+  kategori VARCHAR(48),
+  status VARCHAR(24),
+  status_pengambilan TEXT,
+  kode_gedung VARCHAR(32),
+  nama_gedung VARCHAR(160),
+  fakultas_zona VARCHAR(120),
+  pelapor_nama VARCHAR(160),
+  waktu_kejadian TIMESTAMPTZ,
+  bulan_kejadian INT,
+  tahun_kejadian INT
+)
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT
+    i.id,
+    i.tipe,
+    i.nama_barang,
+    i.kategori,
+    i.status,
+    CASE
+      WHEN i.status = 'RETURNED' THEN 'Sudah Diambil'
+      ELSE 'Belum Diambil'
+    END AS status_pengambilan,
+    l.kode_gedung,
+    l.nama_gedung,
+    l.fakultas_zona,
+    u.nama AS pelapor_nama,
+    i.waktu_kejadian,
+    EXTRACT(MONTH FROM (i.waktu_kejadian AT TIME ZONE 'Asia/Jakarta'))::int AS bulan_kejadian,
+    EXTRACT(YEAR FROM (i.waktu_kejadian AT TIME ZONE 'Asia/Jakarta'))::int AS tahun_kejadian
+  FROM items i
+  JOIN locations l ON l.id = i.location_id
+  JOIN users u ON u.id = i.reporter_id
+  WHERE
+    (p_tanggal_awal IS NULL OR (i.waktu_kejadian AT TIME ZONE 'Asia/Jakarta')::date >= p_tanggal_awal)
+    AND (p_tanggal_akhir IS NULL OR (i.waktu_kejadian AT TIME ZONE 'Asia/Jakarta')::date <= p_tanggal_akhir)
+    AND (p_bulan IS NULL OR EXTRACT(MONTH FROM (i.waktu_kejadian AT TIME ZONE 'Asia/Jakarta'))::int = p_bulan)
+    AND (p_tahun IS NULL OR EXTRACT(YEAR FROM (i.waktu_kejadian AT TIME ZONE 'Asia/Jakarta'))::int = p_tahun)
+    AND (p_kategori IS NULL OR i.kategori = p_kategori)
+    AND (p_kode_gedung IS NULL OR lower(l.kode_gedung) = lower(p_kode_gedung))
+    AND (
+      p_status_ambil IS NULL
+      OR (p_status_ambil = 'SUDAH_DIAMBIL' AND i.status = 'RETURNED')
+      OR (p_status_ambil = 'BELUM_DIAMBIL' AND i.status <> 'RETURNED')
+    )
+    AND (p_tipe IS NULL OR i.tipe = p_tipe)
+  ORDER BY i.waktu_kejadian DESC, i.id DESC;
+$$;
+
+-- 15. Contoh pemanggilan fungsi berdasarkan inputan user (Sudah Diambil, Elektronik, Nov 2026)
+SELECT *
+FROM public.fn_laporan_barang(
+  p_tanggal_awal => NULL,
+  p_tanggal_akhir => NULL,
+  p_bulan => 11,
+  p_tahun => 2026,
+  p_kategori => 'Elektronik',
+  p_kode_gedung => NULL,
+  p_status_ambil => 'SUDAH_DIAMBIL',
+  p_tipe => NULL
+);

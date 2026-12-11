@@ -6,6 +6,8 @@ import type {
   AdminExplainResultResponse,
   AdminExportFormat,
   AdminExportPreviewResponse,
+  AdminReportFilters,
+  AdminReportResponse,
   ApiErrorResponse,
   AuditOpType,
   AuthLoginRequest,
@@ -27,6 +29,7 @@ import type {
   ItemType,
   Location,
   MetricsResponse,
+  PickupStatusFilter,
   ResolveClaimRequest,
   ResolveClaimResponse,
   UpdateProfileRequest,
@@ -327,17 +330,41 @@ export const api = {
     return apiFetch<AdminAuditLogsResponse>(`/api/admin/audit-logs${qs}`);
   },
 
+  getAdminReport(params: AdminReportFilters = {}): Promise<AdminReportResponse> {
+    const qs = buildQueryString({
+      tanggalAwal: params.tanggalAwal,
+      tanggalAkhir: params.tanggalAkhir,
+      bulan: params.bulan,
+      tahun: params.tahun,
+      kategori: params.kategori,
+      kodeGedung: params.kodeGedung,
+      statusAmbil: params.statusAmbil,
+      tipe: params.tipe,
+    });
+    return apiFetch<AdminReportResponse>(`/api/admin/reports${qs}`);
+  },
+
   getAdminExportPreview(params: {
     tipe?: ItemType;
     status?: ItemStatus;
     kategori?: ItemCategory;
     kodeGedung?: string;
+    tanggalAwal?: string;
+    tanggalAkhir?: string;
+    bulan?: number;
+    tahun?: number;
+    statusAmbil?: PickupStatusFilter;
   } = {}): Promise<AdminExportPreviewResponse> {
     const qs = buildQueryString({
       tipe: params.tipe,
       status: params.status,
       kategori: params.kategori,
       kodeGedung: params.kodeGedung,
+      tanggalAwal: params.tanggalAwal,
+      tanggalAkhir: params.tanggalAkhir,
+      bulan: params.bulan,
+      tahun: params.tahun,
+      statusAmbil: params.statusAmbil,
     });
     return apiFetch<AdminExportPreviewResponse>(`/api/admin/export/preview${qs}`);
   },
@@ -348,6 +375,11 @@ export const api = {
     status?: ItemStatus;
     kategori?: ItemCategory;
     kodeGedung?: string;
+    tanggalAwal?: string;
+    tanggalAkhir?: string;
+    bulan?: number;
+    tahun?: number;
+    statusAmbil?: PickupStatusFilter;
   }): Promise<{ filename: string; sizeBytes: number }> {
     const qs = buildQueryString({
       format: params.format,
@@ -355,6 +387,11 @@ export const api = {
       status: params.status,
       kategori: params.kategori,
       kodeGedung: params.kodeGedung,
+      tanggalAwal: params.tanggalAwal,
+      tanggalAkhir: params.tanggalAkhir,
+      bulan: params.bulan,
+      tahun: params.tahun,
+      statusAmbil: params.statusAmbil,
     });
     const token = getAuthToken();
     const headers = new Headers();

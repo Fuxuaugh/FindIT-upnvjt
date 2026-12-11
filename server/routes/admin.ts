@@ -2,6 +2,10 @@ import { Router } from "express";
 import { z } from "zod";
 import { getPool, isPostgresActive } from "../../db/index.js";
 import { getMemoryStore } from "../../db/memory-store.js";
+import {
+  buildReportSqlPreview,
+  ensureReportSqlFunction,
+} from "../../db/sql-functions.js";
 import type {
   AdminAnalyticsResponse,
   AdminAuditLogsResponse,
@@ -15,6 +19,10 @@ import type {
   AdminExportPreviewResponse,
   AdminIndexInfo,
   AdminMonthlyTrendRow,
+  AdminReportFilters,
+  AdminReportResponse,
+  AdminReportRow,
+  AdminReportSummary,
   AdminRollupRow,
   AdminTableStat,
   AuditOpType,
@@ -22,9 +30,10 @@ import type {
   ItemLog,
   ItemStatus,
   ItemType,
+  PickupStatusFilter,
 } from "../../shared/types.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
-import { asyncHandler } from "../middleware/error.js";
+import { AppError, asyncHandler } from "../middleware/error.js";
 
 // ============================================================================
 // Validasi Input & Konstanta SQL Read-Only Ter-Whitelist
@@ -68,7 +77,54 @@ const exportQuerySchema = z.object({
     ])
     .optional(),
   kodeGedung: z.string().trim().max(32).optional(),
+  tanggalAwal: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal awal harus YYYY-MM-DD")
+    .optional(),
+  tanggalAkhir: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal akhir harus YYYY-MM-DD")
+    .optional(),
+  bulan: z.coerce.number().int().min(1).max(12).optional(),
+  tahun: z.coerce.number().int().min(2020).max(2100).optional(),
+  statusAmbil: z.enum(["SUDAH_DIAMBIL", "BELUM_DIAMBIL"]).optional(),
 });
+
+const reportQuerySchema = z.object({
+  tanggalAwal: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal awal harus YYYY-MM-DD")
+    .optional(),
+  tanggalAkhir: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal akhir harus YYYY-MM-DD")
+    .optional(),
+  bulan: z.coerce.number().int().min(1).max(12).optional(),
+  tahun: z.coerce.number().int().min(2020).max(2100).optional(),
+  kategori: z
+    .enum([
+      "Elektronik",
+      "Dokumen/KTM",
+      "Kunci",
+      "Dompet/Tas",
+      "Aksesoris",
+      "Buku/ATK",
+    ])
+    .optional(),
+  kodeGedung: z.string().trim().max(32).optional(),
+  statusAmbil: z.enum(["SUDAH_DIAMBIL", "BELUM_DIAMBIL"]).optional(),
+  tipe: z.enum(["HILANG", "TEMUAN"]).optional(),
+});
+
+function assertValidDateRange(tanggalAwal?: string, tanggalAkhir?: string): void {
+  if (tanggalAwal && tanggalAkhir && tanggalAwal > tanggalAkhir) {
+    throw new AppError(
+      400,
+      "INVALID_DATE_RANGE",
+      "Tanggal awal tidak boleh lebih besar dari tanggal akhir.",
+    );
+  }
+}
 
 const explainBodySchema = z.object({
   presetId: z.enum([
@@ -258,6 +314,11 @@ function buildItemWhereClause(
     status?: ItemStatus;
     kategori?: ItemCategory;
     kodeGedung?: string;
+    tanggalAwal?: string;
+    tanggalAkhir?: string;
+    bulan?: number;
+    tahun?: number;
+    statusAmbil?: PickupStatusFilter;
   },
   alias = "i",
   locAlias = "l",
@@ -273,6 +334,11 @@ function buildItemWhereClause(
     params.push(filters.status);
     parts.push(`${alias}.status = $${params.length}`);
   }
+  if (filters.statusAmbil === "SUDAH_DIAMBIL") {
+    parts.push(`${alias}.status = 'RETURNED'`);
+  } else if (filters.statusAmbil === "BELUM_DIAMBIL") {
+    parts.push(`${alias}.status <> 'RETURNED'`);
+  }
   if (filters.kategori) {
     params.push(filters.kategori);
     parts.push(`${alias}.kategori = $${params.length}`);
@@ -280,6 +346,22 @@ function buildItemWhereClause(
   if (filters.kodeGedung) {
     params.push(filters.kodeGedung.toLowerCase());
     parts.push(`lower(${locAlias}.kode_gedung) = $${params.length}`);
+  }
+  if (filters.tanggalAwal) {
+    params.push(filters.tanggalAwal);
+    parts.push(`(${alias}.waktu_kejadian AT TIME ZONE 'Asia/Jakarta')::date >= $${params.length}::date`);
+  }
+  if (filters.tanggalAkhir) {
+    params.push(filters.tanggalAkhir);
+    parts.push(`(${alias}.waktu_kejadian AT TIME ZONE 'Asia/Jakarta')::date <= $${params.length}::date`);
+  }
+  if (filters.bulan !== undefined) {
+    params.push(filters.bulan);
+    parts.push(`EXTRACT(MONTH FROM (${alias}.waktu_kejadian AT TIME ZONE 'Asia/Jakarta'))::int = $${params.length}`);
+  }
+  if (filters.tahun !== undefined) {
+    params.push(filters.tahun);
+    parts.push(`EXTRACT(YEAR FROM (${alias}.waktu_kejadian AT TIME ZONE 'Asia/Jakarta'))::int = $${params.length}`);
   }
 
   return {
@@ -810,6 +892,11 @@ async function generatePgXml(
     status?: ItemStatus;
     kategori?: ItemCategory;
     kodeGedung?: string;
+    tanggalAwal?: string;
+    tanggalAkhir?: string;
+    bulan?: number;
+    tahun?: number;
+    statusAmbil?: PickupStatusFilter;
   },
   limitRows?: number,
 ): Promise<{ xml: string; totalRows: number }> {
@@ -889,6 +976,11 @@ async function fetchSafeExportRows(filters: {
   status?: ItemStatus;
   kategori?: ItemCategory;
   kodeGedung?: string;
+  tanggalAwal?: string;
+  tanggalAkhir?: string;
+  bulan?: number;
+  tahun?: number;
+  statusAmbil?: PickupStatusFilter;
 }): Promise<ExportRowSafe[]> {
   if (await isPostgresActive()) {
     const pool = getPool()!;
@@ -926,24 +1018,32 @@ async function fetchSafeExportRows(filters: {
     }));
   }
 
-  const listed = getMemoryStore().listItems({
+  const report = getMemoryStore().getAdminDynamicReport({
     tipe: filters.tipe,
-    status: filters.status,
     kategori: filters.kategori,
     kodeGedung: filters.kodeGedung,
-    limit: 500,
+    tanggalAwal: filters.tanggalAwal,
+    tanggalAkhir: filters.tanggalAkhir,
+    bulan: filters.bulan,
+    tahun: filters.tahun,
+    statusAmbil: filters.statusAmbil,
   });
-  return listed.items.map((item) => ({
-    id: item.id,
-    tipe: item.tipe,
-    status: item.status,
-    namaBarang: item.namaBarang,
-    kategori: item.kategori,
-    kodeGedung: item.location?.kodeGedung ?? "-",
-    namaGedung: item.location?.namaGedung ?? "-",
-    fakultasZona: item.location?.fakultasZona ?? "-",
-    pelaporNama: item.reporter?.nama ?? "Civitas UPNVJT",
-    waktuKejadian: item.waktuKejadian.slice(0, 16).replace("T", " "),
+
+  const rows = filters.status
+    ? report.rows.filter((r) => r.status === filters.status)
+    : report.rows;
+
+  return rows.map((row) => ({
+    id: row.id,
+    tipe: row.tipe,
+    status: row.status,
+    namaBarang: row.namaBarang,
+    kategori: row.kategori,
+    kodeGedung: row.kodeGedung,
+    namaGedung: row.namaGedung,
+    fakultasZona: row.fakultasZona,
+    pelaporNama: row.pelaporNama,
+    waktuKejadian: row.waktuKejadian.slice(0, 16).replace("T", " "),
   }));
 }
 
@@ -951,6 +1051,7 @@ adminRouter.get(
   "/export/preview",
   asyncHandler(async (req, res) => {
     const query = exportQuerySchema.parse(req.query);
+    assertValidDateRange(query.tanggalAwal, query.tanggalAkhir);
     const generatedAt = new Date().toISOString();
     const privacyNote =
       "Seluruh dokumen mematuhi UU PDP No. 27/2022: kolom jawaban_rahasia_hash, kata sandi, dan nomor WhatsApp pribadi dikecualikan dari ekspor.";
@@ -988,6 +1089,7 @@ adminRouter.get(
   "/export",
   asyncHandler(async (req, res) => {
     const query = exportQuerySchema.parse(req.query);
+    assertValidDateRange(query.tanggalAwal, query.tanggalAkhir);
     const format: AdminExportFormat = query.format;
     const generatedAt = new Date().toISOString();
     const stamp = generatedAt.slice(0, 10);
@@ -1248,6 +1350,164 @@ adminRouter.post(
         note: "Mode fallback in-memory aktif. Hubungkan DATABASE_URL PostgreSQL (Supabase) untuk mengeksekusi EXPLAIN ANALYZE secara nyata.",
         presetId,
       },
+    };
+    return res.json(response);
+  }),
+);
+
+// ----------------------------------------------------------------------------
+// 5. GET /api/admin/reports (Laporan Dinamis Berbasis Fungsi SQL fn_laporan_barang)
+// ----------------------------------------------------------------------------
+
+function computeReportSummary(rows: AdminReportRow[]): AdminReportSummary {
+  const totalRows = rows.length;
+  const sudahDiambil = rows.filter((r) => r.status === "RETURNED").length;
+  const belumDiambil = totalRows - sudahDiambil;
+  const hilang = rows.filter((r) => r.tipe === "HILANG").length;
+  const temuan = rows.filter((r) => r.tipe === "TEMUAN").length;
+  return {
+    totalRows,
+    sudahDiambil,
+    belumDiambil,
+    hilang,
+    temuan,
+    tingkatDiambilPersen:
+      totalRows > 0 ? Math.round((sudahDiambil / totalRows) * 1000) / 10 : 0,
+  };
+}
+
+adminRouter.get(
+  "/reports",
+  asyncHandler(async (req, res) => {
+    const startedAt = performance.now();
+    const parsed = reportQuerySchema.parse(req.query);
+    assertValidDateRange(parsed.tanggalAwal, parsed.tanggalAkhir);
+
+    const filters: AdminReportFilters = {
+      tanggalAwal: parsed.tanggalAwal,
+      tanggalAkhir: parsed.tanggalAkhir,
+      bulan: parsed.bulan,
+      tahun: parsed.tahun,
+      kategori: parsed.kategori,
+      kodeGedung: parsed.kodeGedung || undefined,
+      statusAmbil: parsed.statusAmbil,
+      tipe: parsed.tipe,
+    };
+    const generatedSql = buildReportSqlPreview(filters);
+
+    if (await isPostgresActive()) {
+      const pool = getPool()!;
+      const fnReady = await ensureReportSqlFunction(pool);
+
+      const yearsRes = await pool.query(`
+        SELECT DISTINCT EXTRACT(YEAR FROM (waktu_kejadian AT TIME ZONE 'Asia/Jakarta'))::int AS tahun
+        FROM items
+        ORDER BY tahun DESC;
+      `);
+      const availableYears = yearsRes.rows
+        .map((r) => Number(r.tahun))
+        .filter((y) => Number.isFinite(y));
+
+      let sqlFunctionUsed = false;
+      let rawRows: Record<string, unknown>[] = [];
+
+      if (fnReady) {
+        try {
+          const fnRes = await pool.query(
+            `SELECT * FROM public.fn_laporan_barang($1::date, $2::date, $3::int, $4::int, $5::text, $6::text, $7::text, $8::text);`,
+            [
+              filters.tanggalAwal ?? null,
+              filters.tanggalAkhir ?? null,
+              filters.bulan ?? null,
+              filters.tahun ?? null,
+              filters.kategori ?? null,
+              filters.kodeGedung ?? null,
+              filters.statusAmbil ?? null,
+              filters.tipe ?? null,
+            ],
+          );
+          rawRows = fnRes.rows;
+          sqlFunctionUsed = true;
+        } catch (err) {
+          console.warn(
+            "[FindIt Report] Gagal memanggil fn_laporan_barang; beralih ke query SQL parameterized langsung.",
+            err instanceof Error ? err.message : err,
+          );
+        }
+      }
+
+      if (!sqlFunctionUsed) {
+        const { clause, params } = buildItemWhereClause(filters, "i", "l");
+        const fallbackSql = `
+          SELECT
+            i.id,
+            i.tipe,
+            i.nama_barang,
+            i.kategori,
+            i.status,
+            CASE WHEN i.status = 'RETURNED' THEN 'Sudah Diambil' ELSE 'Belum Diambil' END AS status_pengambilan,
+            l.kode_gedung,
+            l.nama_gedung,
+            l.fakultas_zona,
+            u.nama AS pelapor_nama,
+            i.waktu_kejadian,
+            EXTRACT(MONTH FROM (i.waktu_kejadian AT TIME ZONE 'Asia/Jakarta'))::int AS bulan_kejadian,
+            EXTRACT(YEAR FROM (i.waktu_kejadian AT TIME ZONE 'Asia/Jakarta'))::int AS tahun_kejadian
+          FROM items i
+          JOIN locations l ON l.id = i.location_id
+          JOIN users u ON u.id = i.reporter_id
+          ${clause}
+          ORDER BY i.waktu_kejadian DESC, i.id DESC;
+        `;
+        const fallbackRes = await pool.query(fallbackSql, params);
+        rawRows = fallbackRes.rows;
+      }
+
+      const rows: AdminReportRow[] = rawRows.map((r) => ({
+        id: Number(r.id),
+        tipe: String(r.tipe) as ItemType,
+        namaBarang: String(r.nama_barang),
+        kategori: String(r.kategori) as ItemCategory,
+        status: String(r.status) as ItemStatus,
+        statusPengambilan:
+          String(r.status) === "RETURNED" ? "Sudah Diambil" : "Belum Diambil",
+        kodeGedung: String(r.kode_gedung),
+        namaGedung: String(r.nama_gedung),
+        fakultasZona: String(r.fakultas_zona),
+        pelaporNama: String(r.pelapor_nama),
+        waktuKejadian:
+          toIsoNullable(r.waktu_kejadian as Date | string | null | undefined) ??
+          new Date().toISOString(),
+        bulanKejadian: Number(r.bulan_kejadian ?? 1),
+        tahunKejadian: Number(r.tahun_kejadian ?? new Date().getFullYear()),
+      }));
+
+      const executionTimeMs = Math.round((performance.now() - startedAt) * 100) / 100;
+      const response: AdminReportResponse = {
+        dbMode: "postgres",
+        sqlFunctionUsed,
+        executionTimeMs,
+        filters,
+        availableYears:
+          availableYears.length > 0 ? availableYears : [new Date().getFullYear()],
+        summary: computeReportSummary(rows),
+        generatedSql,
+        rows,
+      };
+      return res.json(response);
+    }
+
+    const memResult = getMemoryStore().getAdminDynamicReport(filters);
+    const executionTimeMs = Math.round((performance.now() - startedAt) * 100) / 100;
+    const response: AdminReportResponse = {
+      dbMode: "memory",
+      sqlFunctionUsed: false,
+      executionTimeMs,
+      filters,
+      availableYears: memResult.availableYears,
+      summary: memResult.summary,
+      generatedSql,
+      rows: memResult.rows,
     };
     return res.json(response);
   }),

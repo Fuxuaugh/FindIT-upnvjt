@@ -48,6 +48,7 @@ const AdminShell = lazy(() =>
   import("./components/layout/AdminShell").then((m) => ({ default: m.AdminShell })),
 );
 const AdminOverviewPage = lazy(() => import("./pages/admin/AdminOverviewPage"));
+const AdminReportsPage = lazy(() => import("./pages/admin/AdminReportsPage"));
 const AdminAuditPage = lazy(() => import("./pages/admin/AdminAuditPage"));
 const AdminExportPage = lazy(() => import("./pages/admin/AdminExportPage"));
 const AdminDiagnosticsPage = lazy(() => import("./pages/admin/AdminDiagnosticsPage"));
@@ -175,6 +176,7 @@ function AppRoutesShell() {
               <Suspense fallback={pageFallback}>
                 <Routes>
                   <Route path="/admin" element={<AdminOverviewPage />} />
+                  <Route path="/admin/laporan" element={<AdminReportsPage />} />
                   <Route path="/admin/audit" element={<AdminAuditPage />} />
                   <Route path="/admin/ekspor" element={<AdminExportPage />} />
                   <Route path="/admin/performa" element={<AdminDiagnosticsPage />} />

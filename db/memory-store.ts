@@ -5,6 +5,9 @@ import type {
   AdminBuildingRankRow,
   AdminCubeRow,
   AdminMonthlyTrendRow,
+  AdminReportFilters,
+  AdminReportRow,
+  AdminReportSummary,
   AdminRollupRow,
   AuditOpType,
   AuthRegisterRequest,
@@ -1219,6 +1222,105 @@ export class InMemoryFindItStore {
       items: this.items.length,
       claims: this.claims.length,
       item_logs: this.logs.length,
+    };
+  }
+
+  private getJakartaDateParts(isoDate: string): {
+    dateStr: string;
+    month: number;
+    year: number;
+  } {
+    const parsed = new Date(isoDate);
+    const ms = Number.isNaN(parsed.getTime()) ? Date.now() : parsed.getTime();
+    // Asia/Jakarta adalah UTC+7 tetap tanpa DST
+    const wib = new Date(ms + 7 * 60 * 60 * 1000);
+    const year = wib.getUTCFullYear();
+    const month = wib.getUTCMonth() + 1;
+    const day = wib.getUTCDate();
+    const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    return { dateStr, month, year };
+  }
+
+  public getAdminDynamicReport(filters: AdminReportFilters): {
+    availableYears: number[];
+    summary: AdminReportSummary;
+    rows: AdminReportRow[];
+  } {
+    const locMap = this.getLocationMap();
+    const userMap = new Map(this.users.map((u) => [u.id, u]));
+
+    const yearSet = new Set<number>();
+    for (const item of this.items) {
+      yearSet.add(this.getJakartaDateParts(item.waktuKejadian).year);
+    }
+    if (yearSet.size === 0) {
+      yearSet.add(this.getJakartaDateParts(new Date().toISOString()).year);
+    }
+    const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+
+    const kodeFilter = filters.kodeGedung?.trim().toLowerCase();
+
+    const matched = this.items.filter((item) => {
+      const parts = this.getJakartaDateParts(item.waktuKejadian);
+      const loc = locMap.get(item.locationId);
+
+      if (filters.tanggalAwal && parts.dateStr < filters.tanggalAwal) return false;
+      if (filters.tanggalAkhir && parts.dateStr > filters.tanggalAkhir) return false;
+      if (filters.bulan !== undefined && parts.month !== filters.bulan) return false;
+      if (filters.tahun !== undefined && parts.year !== filters.tahun) return false;
+      if (filters.kategori && item.kategori !== filters.kategori) return false;
+      if (kodeFilter && (loc?.kodeGedung.toLowerCase() ?? "") !== kodeFilter) return false;
+      if (filters.statusAmbil === "SUDAH_DIAMBIL" && item.status !== "RETURNED") return false;
+      if (filters.statusAmbil === "BELUM_DIAMBIL" && item.status === "RETURNED") return false;
+      if (filters.tipe && item.tipe !== filters.tipe) return false;
+      return true;
+    });
+
+    matched.sort(
+      (a, b) =>
+        new Date(b.waktuKejadian).getTime() - new Date(a.waktuKejadian).getTime() ||
+        b.id - a.id,
+    );
+
+    const rows: AdminReportRow[] = matched.map((item) => {
+      const parts = this.getJakartaDateParts(item.waktuKejadian);
+      const loc = locMap.get(item.locationId);
+      const reporter = userMap.get(item.reporterId);
+      return {
+        id: item.id,
+        tipe: item.tipe,
+        namaBarang: item.namaBarang,
+        kategori: item.kategori,
+        status: item.status,
+        statusPengambilan: item.status === "RETURNED" ? "Sudah Diambil" : "Belum Diambil",
+        kodeGedung: loc?.kodeGedung ?? "-",
+        namaGedung: loc?.namaGedung ?? "Lokasi Kampus",
+        fakultasZona: loc?.fakultasZona ?? "-",
+        pelaporNama: reporter?.nama ?? "Civitas UPNVJT",
+        waktuKejadian: item.waktuKejadian,
+        bulanKejadian: parts.month,
+        tahunKejadian: parts.year,
+      };
+    });
+
+    const totalRows = rows.length;
+    const sudahDiambil = rows.filter((r) => r.status === "RETURNED").length;
+    const belumDiambil = totalRows - sudahDiambil;
+    const hilang = rows.filter((r) => r.tipe === "HILANG").length;
+    const temuan = rows.filter((r) => r.tipe === "TEMUAN").length;
+
+    return {
+      availableYears,
+      summary: {
+        totalRows,
+        sudahDiambil,
+        belumDiambil,
+        hilang,
+        temuan,
+        tingkatDiambilPersen:
+          totalRows > 0 ? Math.round((sudahDiambil / totalRows) * 1000) / 10 : 0,
+      },
+      rows,
     };
   }
 }

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BarChart3,
   ClipboardCheck,
+  ClipboardList,
   Database,
   ExternalLink,
   FileCode2,
@@ -33,6 +34,14 @@ const ADMIN_NAV_ITEMS = [
     to: "/admin",
     icon: BarChart3,
     match: (p: string) => p === "/admin" || p === "/admin/",
+  },
+  {
+    id: "laporan",
+    label: "Laporan Dinamis",
+    caption: "Filter SQL & periode",
+    to: "/admin/laporan",
+    icon: ClipboardList,
+    match: (p: string) => p.startsWith("/admin/laporan"),
   },
   {
     id: "audit",
@@ -462,7 +471,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:flex">
       {/* Sidebar Desktop */}
-      <aside className="hidden lg:block lg:w-[264px] lg:shrink-0 lg:sticky lg:top-0 lg:h-dvh">
+      <aside className="hidden lg:block lg:w-[264px] lg:shrink-0 lg:sticky lg:top-0 lg:h-dvh print:hidden">
         {renderSidebarContent()}
       </aside>
 
@@ -497,7 +506,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       {/* Kolom Konten Utama Admin */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur sm:px-6 lg:px-8 print:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
